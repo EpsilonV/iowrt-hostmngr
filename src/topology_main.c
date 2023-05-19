@@ -222,20 +222,19 @@ int read_dhcpv4_lease_table(void **clients, int *num_clients)
 	int cnt = 0;
 	int ret = 0;
 
-	fprintf(stderr, "%s: %d -------->\n", __func__, __LINE__);
 	f = fopen("/var/dhcp.leases", "r");
 	if (!f)
 		return -1;
 
 	while (fgets(line, sizeof(line), f) != NULL) {
-		long leasetime;
+		unsigned long leasetime = 0;
 		char macaddr[18] = {0};
 		char ipaddr[24] = {0};
 		char hostname[256] = {0};
 		char clid[256] = {0};
 
 		remove_newline(line);
-		if (sscanf(line, "%ld %17s %23s %255s %255s", &leasetime,
+		if (sscanf(line, "%lu %17s %23s %255s %255s", &leasetime,
 			   macaddr, ipaddr, hostname, clid) == 5) {
 
 			hosts = realloc(hosts, (cnt + 1) * sizeof(struct dhcp_clients));
@@ -248,7 +247,6 @@ int read_dhcpv4_lease_table(void **clients, int *num_clients)
 			tmp = hosts + cnt;
 			memset(tmp, 0, sizeof(struct dhcp_clients));
 			hwaddr_aton(macaddr, tmp->macaddr);
-			fprintf(stderr, "%s: host " MACFMT "\n", __func__, MAC2STR(tmp->macaddr));
 			strncpy(tmp->ipv4, ipaddr, sizeof(ipaddr)-1);
 			strncpy(tmp->hostname, hostname, sizeof(hostname)-1);
 			tmp->leasetime = leasetime;

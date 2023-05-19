@@ -252,8 +252,6 @@ int topologyd_ubus_status(struct ubus_context *ctx, struct ubus_object *obj,
 {
 	int ret = 0;
 
-	//ret = topology_get_status(p);	// TODO
-
 	return ret;
 }
 
@@ -379,7 +377,7 @@ int topologyd_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			blobmsg_add_string(&bb, "ipv4addr", ip4buf);
 			leasetime_rem = e->leasetime ? e->leasetime - (unsigned long)time(NULL) : 0;
 			blobmsg_add_string(&bb, "address_source", leasetime_rem ? "DHCP": "Static");
-			blobmsg_add_u64(&bb, "lease_time_remaining", leasetime_rem);
+			blobmsg_add_u32(&bb, "lease_time_remaining", leasetime_rem);
 			blobmsg_add_u8(&bb, "iswifi", e->type == NEIGH_TYPE_WIFI ? true : false);
 			blobmsg_add_u8(&bb, "is1905", e->is1905 ? true : false);
 			rtnl_neigh_state2str(e->state, statestr, sizeof(statestr));
