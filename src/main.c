@@ -22,19 +22,19 @@ extern int topologyd_main(void *user_options);
 
 static void usage(void)
 {
-	fprintf(stderr, "Usage: %s [options]\n", PROG_NAME);
-	fprintf(stderr, "\n");
-	fprintf(stderr, "options:\n");
-	fprintf(stderr, "   -h               usage\n");
-	fprintf(stderr, "   -v               print version\n");
-	fprintf(stderr, "   -s <socket path> ubus socket\n");
-	fprintf(stderr, "   -D               run as a daemon\n");
-	fprintf(stderr, "   -c <conf-file>   specify configuration file\n");
-	fprintf(stderr, "   -d               debug level; more 'd's mean more verbose\n");
-	fprintf(stderr, "   -p <pidfile>     pid file path\n");
-	fprintf(stderr, "   -o <file>        log to file\n");
-	fprintf(stderr, "   -f               treat above file as fifo\n");
-	fprintf(stderr, "\n");
+	fprintf(stdout, "Usage: %s [options]\n", PROG_NAME);
+	fprintf(stdout, "\n");
+	fprintf(stdout, "options:\n");
+	fprintf(stdout, "   -h               usage\n");
+	fprintf(stdout, "   -v               print version\n");
+	fprintf(stdout, "   -s <socket path> ubus socket\n");
+	fprintf(stdout, "   -D               run as a daemon\n");
+	fprintf(stdout, "   -c <conf-file>   specify configuration file\n");
+	fprintf(stdout, "   -d               debug level; more 'd's mean more verbose\n");
+	fprintf(stdout, "   -p <pidfile>     pid file path\n");
+	fprintf(stdout, "   -o <file>        log to file\n");
+	fprintf(stdout, "   -f               treat above file as fifo\n");
+	fprintf(stdout, "\n");
 }
 
 static void print_version(void)

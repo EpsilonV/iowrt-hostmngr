@@ -31,6 +31,7 @@
 
 #include "hlist.h"
 #include "util.h"
+#include "debug.h"
 #include "timer.h"
 #include "neigh.h"
 #include "topology.h"
@@ -64,7 +65,7 @@ uint32_t lookup_object(void *bus, const char *objname)
 
 	status = ubus_lookup_id(bus, objname, &id);
 	if (status != UBUS_STATUS_OK) {
-		fprintf(stderr, "object '%s' not present!\n", objname);
+		dbg("object '%s' not present!\n", objname);
 		return OBJECT_INVALID;
 	}
 
@@ -86,7 +87,7 @@ static void topologyd_1905topology_cb(struct ubus_request *req, int mtype,
 	int ret;
 
 	if (!msg || !req->priv) {
-		fprintf(stderr, "%s: msg = NULL\n", __func__);
+		dbg("%s: msg = NULL\n", __func__);
 		return;
 	}
 
@@ -128,13 +129,13 @@ static void topologyd_1905topology_cb(struct ubus_request *req, int mtype,
 		if (!hwaddr_aton(node_macstr, node_macaddr))
 			return;
 
-		fprintf(stderr, "%s: Node " MACFMT "\n", __func__, MAC2STR(node_macaddr));
+		dbg("%s: Node " MACFMT "\n", __func__, MAC2STR(node_macaddr));
 
 		n = lookup_node(priv, &priv->net.devlist, node_macaddr);
 		if (!n) {
 			ret = add_node(priv, &priv->net.devlist, node_macaddr, true);
 			if (ret) {
-				fprintf(stderr, "Failed to add node " MACFMT "\n", MAC2STR(node_macaddr));
+				dbg("Failed to add node " MACFMT "\n", MAC2STR(node_macaddr));
 				return;
 			}
 		}
@@ -176,8 +177,8 @@ static void topologyd_1905topology_cb(struct ubus_request *req, int mtype,
 			if (!hwaddr_aton(nbr_viastr, nbr_viaaddr))
 				return;
 
-			fprintf(stderr, "%s: Nbr " MACFMT "\n", __func__, MAC2STR(nbr_macaddr));
-			fprintf(stderr, "%s: Nif " MACFMT "\n", __func__, MAC2STR(nbr_viaaddr));
+			dbg("%s: Nbr " MACFMT "\n", __func__, MAC2STR(nbr_macaddr));
+			dbg("%s: Nif " MACFMT "\n", __func__, MAC2STR(nbr_viaaddr));
 			iter++;
 
 		}
@@ -216,8 +217,8 @@ static void topologyd_1905topology_cb(struct ubus_request *req, int mtype,
 			if (!hwaddr_aton(xbr_viastr, xbr_viaaddr))
 				return;
 
-			fprintf(stderr, "%s: Xbr " MACFMT "\n", __func__, MAC2STR(xbr_macaddr));
-			fprintf(stderr, "%s: Xif " MACFMT "\n", __func__, MAC2STR(xbr_viaaddr));
+			dbg("%s: Xbr " MACFMT "\n", __func__, MAC2STR(xbr_macaddr));
+			dbg("%s: Xif " MACFMT "\n", __func__, MAC2STR(xbr_viaaddr));
 			iter++;
 		}
 
@@ -238,7 +239,7 @@ int topologyd_get_1905_topology(struct topologyd_private *p)
 	ret = ubus_invoke(p->bus, p->i1905_topology, "show", bb.head,
 			  topologyd_1905topology_cb, p, 2000);
 	if (ret) {
-		//fprintf(stderr, "Failed 'ieee1905.topology show' (ret = %s)\n",
+		//dbg("Failed 'ieee1905.topology show' (ret = %s)\n",
 		//	ubus_strerror(ret));
 	}
 
@@ -502,7 +503,6 @@ int topologyd_ubus_debug_output(struct ubus_context *ctx, struct ubus_object *ob
 	memset(&bb, 0, sizeof(bb));
 	blob_buf_init(&bb, 0);
 
-	fprintf(stderr, "%s: -- %d --\n", __func__, __LINE__);
 	aaa = blobmsg_open_table(&bb, "");
 	a = blobmsg_open_array(&bb, "neigh_table");
 	for (i = 0; i < NEIGH_ENTRIES_MAX; i++) {
@@ -527,7 +527,6 @@ int topologyd_ubus_debug_output(struct ubus_context *ctx, struct ubus_object *ob
 	}
 	blobmsg_close_array(&bb, a);
 
-	fprintf(stderr, "%s: -- %d --\n", __func__, __LINE__);
 	a = blobmsg_open_array(&bb, "ipaddr_table");
 	for (i = 0; i < NEIGH_IP_ENTRIES_MAX; i++) {
 		struct neigh_entry *e = NULL;
@@ -542,7 +541,6 @@ int topologyd_ubus_debug_output(struct ubus_context *ctx, struct ubus_object *ob
 
 			blobmsg_add_u32(&bb, "idx", i);
 			hwaddr_ntoa(e->macaddr, macstr);
-			fprintf(stderr, "%s: -- %d -- idx = %d : Entry = " MACFMT "\n", __func__, __LINE__, i, MAC2STR(e->macaddr));
 			blobmsg_add_string(&bb, "macaddress", macstr);
 			blobmsg_add_string(&bb, "hostname", e->hostname);
 			inet_ntop(e->ipv4.family, &e->ipv4.addr, ip4buf, sizeof(ip4buf));
@@ -552,7 +550,6 @@ int topologyd_ubus_debug_output(struct ubus_context *ctx, struct ubus_object *ob
 	}
 	blobmsg_close_array(&bb, a);
 
-	fprintf(stderr, "%s: -- %d --\n", __func__, __LINE__);
 	blobmsg_add_u32(&bb, "num_flow_entries", ft->num);
 	a = blobmsg_open_array(&bb, "flow_table");
 	for (i = 0; i < NEIGH_FLOW_ENTRIES_MAX; i++) {
@@ -592,7 +589,6 @@ int topologyd_ubus_debug_output(struct ubus_context *ctx, struct ubus_object *ob
 	return 0;
 }
 
-
 int topologyd_publish_object(struct topologyd_private *p, const char *objname)
 {
 	struct ubus_object_type *obj_type;
@@ -613,10 +609,10 @@ int topologyd_publish_object(struct topologyd_private *p, const char *objname)
 
 
 	if (!p->bus) {
-		fprintf(stderr, "%s: connect to ubus!\n", __func__);
+		dbg("%s: connect to ubus..\n", __func__);
 		p->bus = ubus_connect(NULL);
 		if (!p->bus) {
-			fprintf(stderr, "Failed to connect to ubus\n");
+			dbg("Failed to connect to ubus\n");
 			return -1;
 		}
 		ubus_add_uloop(p->bus);
@@ -649,15 +645,14 @@ int topologyd_publish_object(struct topologyd_private *p, const char *objname)
 
 	ret = ubus_add_object(p->bus, obj);
 	if (ret) {
-		fprintf(stderr, "Failed to add '%s' err = %s\n",
-			objname, ubus_strerror(ret));
+		dbg("Failed to add '%s' err = %s\n", objname, ubus_strerror(ret));
 		free(obj_methods);
 		free(obj_type);
 
 		return ret;
 	}
 
-	fprintf(stderr, "Added object '%s'\n", objname);
+	dbg("Added object '%s'\n", objname);
 	return 0;
 }
 
@@ -763,7 +758,6 @@ static void topologyd_ethport_event_handler(struct topologyd_private *p,
 	up = !strcmp(link, "up");
 	down = !strcmp(link, "down");
 
-	fprintf(stderr, "%s: |||||||||||||||||||||||||||||||||||||| down = %d  up = %d\n", __func__, down, up);
 	topology_handle_ethport_carrier_off(p, ifname, down);
 	UNUSED(up);
 

@@ -46,13 +46,11 @@ uint32_t ip4flow_hash(struct ip_address *sip, uint16_t sport,
 
 	if (sip->addr.ip4.s_addr < dip->addr.ip4.s_addr) {
 		uint32_t pp = (sport | (dport << 16));
-		//printf("pp = %u\n", pp);
 		uint32_t arr[4] = {sip->addr.ip4.s_addr, dip->addr.ip4.s_addr, pp, protocol};
 
 		key = hashword(arr, 4, initval);
 	} else {
 		uint32_t pp = (dport | (sport << 16));
-		//printf("pp = %u\n", pp);
 		uint32_t arr[4] = {dip->addr.ip4.s_addr, sip->addr.ip4.s_addr, pp, protocol};
 
 		key = hashword(arr, 4, initval);
@@ -112,8 +110,8 @@ struct neigh_flow_entry *neigh_flow_create(void *nfq,
 			e->neigh = n;
 			memcpy(e->macaddr, n->macaddr, 6);
 			inet_ntop(e->sip.family, &e->sip.addr, sipbuf, sizeof(sipbuf));
-			fprintf(stderr, "%s: Link new-flow entry %s to ----> neigh " MACFMT"\n",
-				__func__, sipbuf, MAC2STR(n->macaddr));
+			dbg("Link new-flow entry %s to ----> neigh " MACFMT"\n",
+			    sipbuf, MAC2STR(n->macaddr));
 
 			if (l4proto == IPPROTO_TCP || l4proto == IPPROTO_UDP)
 				e->neigh->num_flows++;
@@ -168,7 +166,6 @@ void neigh_flow_delete(void *nfq, struct ip_address *sip, struct ip_address *dip
 	uint32_t key;
 
 
-	fprintf(stderr, "%s: -------------->\n", __func__);
 	if (sip->family == AF_INET && dip->family == AF_INET)
 		key = ip4flow_hash(sip, sport, dip, dport, l4proto);
 	else
@@ -186,7 +183,6 @@ void neigh_flow_delete(void *nfq, struct ip_address *sip, struct ip_address *dip
 			break;
 		}
 	}
-	fprintf(stderr, "%s: <--------------\n", __func__);
 }
 
 struct neigh_flow_entry *neigh_flow_lookup2(void *nfq,
@@ -235,8 +231,8 @@ struct neigh_flow_entry *neigh_flow_lookup2(void *nfq,
 			e->neigh = n;
 			memcpy(e->macaddr, n->macaddr, 6);
 			inet_ntop(e->sip.family, &e->sip.addr, sipbuf, sizeof(sipbuf));
-			fprintf(stderr, "Link new-flow entry %s to ----> neigh " MACFMT"\n",
-				sipbuf, MAC2STR(n->macaddr));
+			dbg("Link new-flow entry %s to ----> neigh " MACFMT"\n",
+			    sipbuf, MAC2STR(n->macaddr));
 			if (l4proto == IPPROTO_TCP || l4proto == IPPROTO_UDP)
 				e->neigh->num_flows++;
 			break;
@@ -293,7 +289,7 @@ static void recv_nlevents(struct ct_nlevent *e)
 
 	ret = nfct_catch(evs->h);
 	if (ret == -1 && errno != EAGAIN) {
-		fprintf(stderr, "%s: ret = %d (%s)\n", __func__, ret, strerror(errno));
+		dbg("%s: ret = %d (%s)\n", __func__, ret, strerror(errno));
 	}
 }
 
@@ -320,14 +316,8 @@ static int nfct_cb(enum nf_conntrack_msg_type type, struct nf_conntrack *ct,
 	struct neigh_entry *ipe;
 	struct ip_address sip = {0}, dip = {0};
 	uint8_t l4proto = 0;
-
 	char srcip[256] = {0};
 	char dstip[256] = {0};
-#if 0	//NFCT_DEBUG
-	char buf[1024];
-
-	nfct_snprintf(buf, sizeof(buf), ct, type, NFCT_O_PLAIN, NFCT_OF_TIME);
-#endif
 
 	if (nfct_attr_grp_is_set(ct, ATTR_GRP_ORIG_IPV4)) {
 		nfct_get_attr_grp(ct, ATTR_GRP_ORIG_IPV4, &ip4);
@@ -353,8 +343,8 @@ static int nfct_cb(enum nf_conntrack_msg_type type, struct nf_conntrack *ct,
 	ipe = neigh_lookup_by_ipaddr(priv, &sip);
 	if (!ipe) {
 		if (type == NFCT_T_DESTROY) {
-			fprintf(stderr, "DESTROY: l4proto = %d  IP-src: %s (sport = %hu), IP-dst: %s (dport = %hu)\n",
-				l4proto, srcip, port.sport, dstip, port.dport);
+			dbg("DESTROY: l4proto = %d  IP-src: %s (sport = %hu), IP-dst: %s (dport = %hu)\n",
+			    l4proto, srcip, port.sport, dstip, port.dport);
 
 			neigh_flow_delete(&priv->nftable,
 					  &sip, &dip,
@@ -376,19 +366,19 @@ static int nfct_cb(enum nf_conntrack_msg_type type, struct nf_conntrack *ct,
 		l4proto = nfct_get_attr_u8(ct, ATTR_ORIG_L4PROTO);
 
 
-	fprintf(stderr, "Type = 0x%x: l4proto = %d  IP-src: %s (sport = %hu), IP-dst: %s (dport = %hu)\n",
-		type, l4proto, srcip, port.sport, dstip, port.dport);
+	dbg("Type = 0x%x: l4proto = %d  IP-src: %s (sport = %hu), IP-dst: %s (dport = %hu)\n",
+	    type, l4proto, srcip, port.sport, dstip, port.dport);
 
 	if (nfct_attr_grp_is_set(ct, ATTR_GRP_ORIG_COUNTERS)) {
 		nfct_get_attr_grp(ct, ATTR_GRP_ORIG_COUNTERS, &cnto);
-		fprintf(stderr, "***** Orig Counters: packets = %ju, bytes = %ju\n",
-			(uintmax_t)cnto.packets, (uintmax_t)cnto.bytes);
+		dbg("Orig Counters: packets = %ju, bytes = %ju\n",
+		    (uintmax_t)cnto.packets, (uintmax_t)cnto.bytes);
 	}
 
 	if (nfct_attr_grp_is_set(ct, ATTR_GRP_REPL_COUNTERS)) {
 		nfct_get_attr_grp(ct, ATTR_GRP_REPL_COUNTERS, &cntr);
-		fprintf(stderr, "***** Repl Counters: packets = %ju, bytes = %ju\n",
-			(uintmax_t)cntr.packets, (uintmax_t)cntr.bytes);
+		dbg("Repl Counters: packets = %ju, bytes = %ju\n",
+		    (uintmax_t)cntr.packets, (uintmax_t)cntr.bytes);
 	}
 
 	if (type != NFCT_T_NEW && type != NFCT_T_UPDATE && type != NFCT_T_DESTROY)
@@ -406,8 +396,8 @@ static int nfct_cb(enum nf_conntrack_msg_type type, struct nf_conntrack *ct,
 				 * later time than the neigh entry gets removed.
 				 * This will handle that exception.
 				 */
-				fprintf(stderr, "Unlink flow entry to neigh " MACFMT" as it's no longer present\n",
-					MAC2STR(e->macaddr));
+				dbg("Unlink flow entry to neigh " MACFMT" as it's no longer present\n",
+				    MAC2STR(e->macaddr));
 				memset(e->macaddr, 0, 6);
 				e->neigh = NULL;
 				return NFCT_CB_CONTINUE;
@@ -423,8 +413,8 @@ static int nfct_cb(enum nf_conntrack_msg_type type, struct nf_conntrack *ct,
 			}
 
 			if (type == NFCT_T_DESTROY) {
-				fprintf(stderr, "DESTROY::::::: l4proto = %d  IP-src: %s (sport = %hu), IP-dst: %s (dport = %hu)\n",
-					l4proto, srcip, port.sport, dstip, port.dport);
+				dbg("Destroy: l4proto = %d  IP-src: %s (sport = %hu), IP-dst: %s (dport = %hu)\n",
+				    l4proto, srcip, port.sport, dstip, port.dport);
 
 				neigh_flow_delete(&priv->nftable,
 						  &sip, &dip,
@@ -439,8 +429,8 @@ static int nfct_cb(enum nf_conntrack_msg_type type, struct nf_conntrack *ct,
 			 * been marked for deletion.
 			 */
 			if (e->neigh->delete_pending) {
-				fprintf(stderr, "Unlink flow entry to neigh " MACFMT"\n",
-					MAC2STR(e->macaddr));
+				dbg("Unlink flow entry to neigh " MACFMT"\n",
+				    MAC2STR(e->macaddr));
 				e->neigh = NULL;
 			}
 		} else {
@@ -455,8 +445,8 @@ static int nfct_cb(enum nf_conntrack_msg_type type, struct nf_conntrack *ct,
 					e->neigh = n;
 					memcpy(e->macaddr, n->macaddr, 6);
 					inet_ntop(e->sip.family, &e->sip.addr, sipbuf, sizeof(sipbuf));
-					fprintf(stderr, "Link flow entry %s to ----> neigh " MACFMT"\n",
-						sipbuf, MAC2STR(n->macaddr));
+					dbg("Link flow entry %s to ----> neigh " MACFMT"\n",
+					    sipbuf, MAC2STR(n->macaddr));
 
 					if (cnto.bytes > 0) {
 						e->neigh->ws.ul_packets += cnto.packets;
@@ -471,12 +461,6 @@ static int nfct_cb(enum nf_conntrack_msg_type type, struct nf_conntrack *ct,
 			}
 		}
 	}
-
-#if 0	//NFCT_DEBUG
-	nfct_snprintf(buf, sizeof(buf), ct, NFCT_T_UNKNOWN,
-		      NFCT_O_DEFAULT, NFCT_OF_SHOW_LAYER3 | NFCT_OF_TIMESTAMP);
-	fprintf(stderr, "%s\n", buf);
-#endif
 
 	return NFCT_CB_CONTINUE;
 }

@@ -31,8 +31,8 @@
 
 #include "hlist.h"
 #include "util.h"
+#include "debug.h"
 #include "timer.h"
-
 #include "neigh.h"
 #include "topology.h"
 
@@ -49,7 +49,7 @@ struct node *alloc_node(uint8_t *macaddr)
 	struct node *n = calloc(1, sizeof(*n));
 
 	if (!n) {
-		fprintf(stderr, "%s: -ENOMEM\n", __func__);
+		dbg("%s: -ENOMEM\n", __func__);
 		return NULL;
 	}
 

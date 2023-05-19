@@ -58,7 +58,7 @@ void do_daemonize(const char *pidfile)
 			fcntl(f, F_SETFD, flags);
 		}
 		if (lockf(f, F_TLOCK, 0) < 0) {
-			fprintf(stderr, "File '%s' exists. Aborting...\n",
+			fprintf(stdout, "File '%s' exists. Aborting...\n",
 				pidfile);
 			exit(-1);
 		}

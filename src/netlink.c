@@ -234,13 +234,13 @@ static int topologyd_handle_neigh_tbl_change(struct topologyd_private *priv, boo
 		return 0;
 
 	if (!add) {
-		fprintf(stderr, "%s: TODO: -- DEL-NEIGH --\n", __func__);
+		dbg("%s: TODO? DEL-NEIGH\n", __func__);
 		return 0;
 	}
 
 	eh = neigh_history_lookup(&priv->neigh_q, macaddr);
 	if (eh && eh->type == NEIGH_TYPE_WIFI) {
-		fprintf(stderr, "Skip enqueue WiFi neigh through neigh table change\n");
+		dbg("Skip enqueue WiFi neigh through neigh table change\n");
 		return 0;
 	}
 
@@ -249,10 +249,7 @@ static int topologyd_handle_neigh_tbl_change(struct topologyd_private *priv, boo
 
 	if (ret > 0) {
 		/* new neigh added */
-		fprintf(stderr, "%s: %d\n", __func__, __LINE__);
 		ret = topology_get_neigh_hostname(&priv->neigh_q, macaddr);
-		fprintf(stderr, "%s: %d\n", __func__, __LINE__);
-		//topologyd_send_topology_notification(priv, ifname);
 	}
 
 	/* update bridge port_nos on which the hosts are last seen */
@@ -268,23 +265,17 @@ static int topologyd_handle_neigh_tbl_change(struct topologyd_private *priv, boo
 		}
 	}
 
-	fprintf(stderr, "%s: %d\n", __func__, __LINE__);
 	/* if the new neigh is of wifi type, mark it accordingly */
 	if (/* ret > 0 && */ ifname) {
 		if (topologyd_neigh_is_wifi_type(priv, ifname, macaddr))
 			neigh_set_type(&priv->neigh_q, macaddr, NEIGH_TYPE_WIFI);
 	}
 
-	fprintf(stderr, "%s: %d\n", __func__, __LINE__);
 #if 1	//def NEIGH_DEBUG
 	if (priv->neigh_q.pending_cnt > 0) {
-		fprintf(stderr, "------ Neigh-List (cnt = %d) -----------------\n", priv->neigh_q.pending_cnt);
 		neigh_queue_print(&priv->neigh_q);
-		fprintf(stderr, "-------------------------------\n");
 	}
 #endif
-	fprintf(stderr, "%s: %d\n", __func__, __LINE__);
-
 	return 0;
 }
 
@@ -328,7 +319,7 @@ static int topologyd_handle_nlevents_neigh(struct topologyd_private *priv,
 	if (!iface || iface->exclude)
 		return NL_SKIP;
 
-	fprintf(stderr, "%s: Neigh " MACFMT " ip = %s on %s, state = %s\n",
+	dbg("%s: Neigh " MACFMT " ip = %s on %s, state = %s\n",
 		__func__, MAC2STR(macaddr), ipbuf, ifname,
 		rtnl_neigh_state2str(ndm->ndm_state, state, sizeof(state)));
 
@@ -383,7 +374,7 @@ static int topologyd_handle_nlevents_link(struct topologyd_private *priv,
 
 			list_for_each_entry(ifs, &priv->dm.self.iflist, list) {
 				if (ifs->br_ifindex == ifi->ifi_index) {
-					fprintf(stderr, "TODO: handle br link change!\n");
+					dbg("TODO: handle br link change!\n");
 					//ifs->invalid = true;
 				}
 			}
@@ -617,7 +608,6 @@ int topologyd_get_known_neighbors(struct topologyd_private *priv, char *ifname)
 
 
 
-	fprintf(stderr, "%s: ----------------->\n", __func__);
 	ifindex = if_nametoindex(ifname);
 	if (!ifindex)
 		return -1;
@@ -704,9 +694,7 @@ int topologyd_get_known_neighbors(struct topologyd_private *priv, char *ifname)
 
 #if 1	//def NEIGH_DEBUG
 	if (priv->neigh_q.pending_cnt > 0) {
-		fprintf(stderr, "--- %s: Neigh-List (cnt = %d) -----------------\n", __func__, priv->neigh_q.pending_cnt);
 		neigh_queue_print(&priv->neigh_q);
-		fprintf(stderr, "-------------------------------\n");
 	}
 #endif
 

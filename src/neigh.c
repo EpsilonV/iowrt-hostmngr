@@ -132,7 +132,7 @@ struct neigh_history_entry *neigh_history_entry_create(void *priv,
 	timer_init(&e->delete_timer, neigh_history_entry_delete_timer_cb);
 	timer_set(&e->delete_timer, e->timeout);
 
-	fprintf(stderr, "    CREATE history entry: " MACFMT "\n", MAC2STR(macaddr));
+	dbg("CREATE history entry: " MACFMT "\n", MAC2STR(macaddr));
 
 	return e;
 }
@@ -175,8 +175,7 @@ int neigh_history_dequeue(void *priv, uint8_t *macaddr)
 
 	e = neigh_history_lookup(&p->neigh_q, macaddr);
 	if (!e) {
-		fprintf(stderr, "%s: unexpected neigh history dequeue " MACFMT"\n",
-			__func__, MAC2STR(macaddr));
+		dbg("Unexpected neigh history dequeue " MACFMT"\n", MAC2STR(macaddr));
 		return -1;
 	}
 
@@ -240,10 +239,9 @@ struct neigh_entry *neigh_entry_create(void *priv, uint8_t *macaddr, uint16_t st
 	e->ageing_tmo.tv_usec = (e->ageing_tmo.tv_usec / 1000) * 1000;
 	e->cookie = cookie;
 	e->priv = priv;
-	fprintf(stderr,
-		"    CREATE entry: " MACFMT ", ifname = %s, state = 0x%04x timeout = { after %u msecs ( at %jd:%jd) }\n",
-		MAC2STR(macaddr), e->ifname, state, e->ageing_time,
-		(uintmax_t)e->ageing_tmo.tv_sec, (uintmax_t)e->ageing_tmo.tv_usec / 1000);
+	dbg("CREATE entry: " MACFMT ", ifname = %s, state = 0x%04x timeout = { after %u msecs ( at %jd:%jd) }\n",
+	    MAC2STR(macaddr), e->ifname, state, e->ageing_time,
+	    (uintmax_t)e->ageing_tmo.tv_sec, (uintmax_t)e->ageing_tmo.tv_usec / 1000);
 
 	return e;
 }
@@ -308,7 +306,7 @@ static void neigh_entry_ageout(struct neigh_queue *st, struct hlist_head *head,
 			if (e->state != NEIGH_STATE_REACHABLE) {
 				if (!e->probing) {
 					dbg7("probing timer started for " MACFMT " probe count = %d \n",
-							MAC2STR(e->macaddr), e->probe_cnt);
+					     MAC2STR(e->macaddr), e->probe_cnt);
 					timer_init(&e->probing_timer, neigh_probing_timer_run);
 					timer_set(&e->probing_timer, 1000);
 					e->probe_cnt++;
@@ -330,11 +328,10 @@ static void neigh_entry_ageout(struct neigh_queue *st, struct hlist_head *head,
 					    (uintmax_t)now.tv_sec, (uintmax_t)now.tv_usec,
 					    MAC2STR(e->macaddr));
 
+					/* dbg(MACFMT " state = 0x%04x aged out!\n",
+					       MAC2STR(e->macaddr), e->state); */
 					//st->pending_cnt--;
 					//hlist_del(&e->hlist, head);
-					/* fprintf(stderr, MACFMT " state = 0x%04x aged out!\n",
-					   MAC2STR(e->macaddr), e->state); */
-					//i1905_send_topology_notification(priv, e->ifname);	//TODO
 					//neigh_entry_delete(e);
 					neigh_dequeue(st, e->macaddr, NULL);
 				}
@@ -501,23 +498,12 @@ void neigh_set_unreachable(void *nq, const char *ifname, int val)
 		hlist_for_each_entry(e, &q->table[idx], hlist) {
 			if (!strncmp(e->ifname, ifname, sizeof(e->ifname))) {
 				e->unreachable = val;
-				fprintf(stderr, "%s: " MACFMT " marking it %sreachable ***********************\n", __func__, MAC2STR(e->macaddr), val ? "un" : "");
+				dbg(MACFMT " marking it %sreachable\n",
+				    MAC2STR(e->macaddr), val ? "un" : "");
 			}
 		}
 	}
 }
-
-#if 0
-int ipaddr_equal(struct ip_address *a, struct ip_address *b)
-{
-	if (!a || !b)
-		return 0;
-
-	return !memcmp(&a->addr, &b->addr, a->family == AF_INET ?
-			sizeof(struct in_addr) :
-			sizeof(struct in6_addr));
-}
-#endif
 
 int neigh_set_type(void *nq, uint8_t *macaddr, enum neigh_type type)
 {
@@ -665,8 +651,8 @@ int neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state, const char *ifname
 			if (!ipknown) {
 				struct ip_address_entry *new;
 
-				fprintf(stderr, "%s: %d: Adding new ipaddress to entry " MACFMT"\n",
-					__func__, __LINE__, MAC2STR(e->macaddr));
+				dbg("%s: Adding new ipaddress to entry " MACFMT"\n",
+					__func__, MAC2STR(e->macaddr));
 				new = calloc(1, sizeof(*new));
 				if (new) {
 					memcpy(&new->ip, ip, sizeof(*ip));
@@ -697,14 +683,14 @@ int neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state, const char *ifname
 
 		hlist_add_head(&e->hlist, &q->table[idx]);
 		q->pending_cnt++;
-		/* fprintf(stderr,
-			"    ENQ:        " MACFMT " state = 0x%04x  ifname = %s\n",
+		/* dbg("ENQ:   " MACFMT " state = 0x%04x  ifname = %s\n",
 			MAC2STR(macaddr), state, ifname); */
 
 		/* reduce timeout of non-reachable entry for quick probing */
 		if (state != NEIGH_STATE_REACHABLE) {
-			fprintf(stderr, "############ Adjust timeout of " MACFMT " to 2s ########\n", MAC2STR(macaddr));
-			e->ageing_time = NEIGH_AGEOUT_QUICK;
+			dbg("Adjust timeout of " MACFMT " to 2s\n", MAC2STR(macaddr));
+			    e->ageing_time = NEIGH_AGEOUT_QUICK;
+
 			timeradd_msecs(&tsp, NEIGH_AGEOUT_QUICK, &e->ageing_tmo);
 			e->ageing_tmo.tv_usec = (e->ageing_tmo.tv_usec / 1000) * 1000;
 		}
@@ -730,19 +716,17 @@ int neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state, const char *ifname
 			if (!ipknown) {
 				struct ip_address_entry *new;
 
-				fprintf(stderr, "%s: %d: Adding new ipaddress to entry " MACFMT"\n",
-					__func__, __LINE__, MAC2STR(e->macaddr));
+				dbg("Adding new ipaddress to entry " MACFMT"\n",
+				    MAC2STR(e->macaddr));
 				new = calloc(1, sizeof(*new));
 				if (new) {
 					memcpy(&new->ip, ip, sizeof(*ip));
 					list_add_tail(&new->list, &e->iplist);
-					fprintf(stderr, "%s: %d\n", __func__, __LINE__);
 				}
 			}
 		}
 
-		fprintf(stderr, "%s: %d\n", __func__, __LINE__);
-		return 1;	/* XXX: when an entry gets added */
+		return 1;	/* when an entry gets added */
 	}
 
 	return -1;
@@ -757,7 +741,7 @@ void neigh_unlink_flowtable(void *priv, struct ip_address *ip4)
 	uint32_t key;
 
 	if (!priv) {
-		fprintf(stderr, "%s: priv = NULL!\n", __func__);
+		dbg("%s: priv = NULL!\n", __func__);
 		return;
 	}
 
@@ -779,11 +763,11 @@ static int neigh_delete(struct neigh_entry *e)
 
 
 	if (!priv) {
-		fprintf(stderr, "%s: priv = NULL!\n", __func__);
+		dbg("%s: priv = NULL!\n", __func__);
 		return -1;
 	}
 
-	fprintf(stderr, "**** Neigh " MACFMT " delete ****\n", MAC2STR(e->macaddr));
+	dbg("Deleting Neigh " MACFMT "\n", MAC2STR(e->macaddr));
 	q = &priv->neigh_q;
 
 	/* remove all refs towards neigh from flowtable before deleting it */
@@ -792,7 +776,7 @@ static int neigh_delete(struct neigh_entry *e)
 	idx = neigh_hash(e->macaddr);
 	hlist_del(&e->hlist, &q->table[idx]);
 	q->pending_cnt--;
-	fprintf(stderr, "DEQ: Neigh " MACFMT "\n", MAC2STR(e->macaddr));
+	dbg("DEQ: Neigh " MACFMT "\n", MAC2STR(e->macaddr));
 
 	neigh_entry_delete(e);
 	return 0;
@@ -811,8 +795,7 @@ int neigh_dequeue(void *nq, uint8_t *macaddr, void **cookie)
 
 	e = neigh_lookup(nq, macaddr);
 	if (!e) {
-		fprintf(stderr, "%s: unexpected neigh dequeue " MACFMT"\n",
-			__func__, MAC2STR(macaddr));
+		dbg("unexpected neigh dequeue " MACFMT"\n", MAC2STR(macaddr));
 		return -1;
 	}
 
@@ -823,9 +806,7 @@ int neigh_dequeue(void *nq, uint8_t *macaddr, void **cookie)
 
 		e->cookie = NULL;
 		e->delete_pending = 1;
-		fprintf(stderr, "%s: Neigh " MACFMT" marked for deletion\n",
-			__func__, MAC2STR(macaddr));
-
+		dbg("Neigh " MACFMT" marked for deletion\n", MAC2STR(macaddr));
 		timer_init(&e->delete_timer, neigh_delete_timer_cb);
 		timer_set(&e->delete_timer, 3000);
 		return 0;

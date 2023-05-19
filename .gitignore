@@ -9,6 +9,6 @@ ipkg-*
 **/*.o
 **/*.so
 src/tags
-src/topologyd
+src/hostmngr
 .configured_*
 .pkgdir

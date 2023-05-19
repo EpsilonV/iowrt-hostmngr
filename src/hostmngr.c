@@ -61,7 +61,6 @@ void enum_interfaces_cb(struct nl_object *obj, void *arg)
 	int ret;
 
 
-	fprintf(stderr, "%s: %d\n", __func__, __LINE__);
 	nl_object_get(obj);
 	link = (struct rtnl_link *)obj;
 
@@ -95,7 +94,6 @@ void enum_interfaces_cb(struct nl_object *obj, void *arg)
 		}
 	}
 
-	fprintf(stderr, "%s: interface %s found\n", __func__, iface->ifname);
 	ret = if_getaddrs(iface->ifname, ips, &num_ipaddrs);
 	if (!ret && num_ipaddrs > 0) {
 		iface->ipaddrs = calloc(num_ipaddrs, sizeof(struct ip_address));
@@ -165,7 +163,7 @@ void topology_print_interfaces(struct topologyd_private *priv)
 		return;
 
 	list_for_each_entry(e, &priv->iflist, list) {
-		fprintf(stderr, "%d: ifname = %16s, mac = " MACFMT ", ifindex = %3d, flags = 0x%08x, opstate = 0x%02x, is-bridge = %d\n",
+		dbg("%d: ifname = %16s, mac = " MACFMT ", ifindex = %3d, flags = 0x%08x, opstate = 0x%02x, is-bridge = %d\n",
 			i++, e->ifname, MAC2STR(e->macaddr), e->ifindex,
 			e->ifflags, e->operstate, e->is_bridge);
 	}
@@ -257,7 +255,7 @@ int read_dhcpv4_lease_table(void **clients, int *num_clients)
 
 	*clients = hosts;
 	*num_clients = cnt;
-	fprintf(stderr, "%s: num-dhcphosts = %d\n", __func__, *num_clients);
+	dbg("%s: num-dhcphosts = %d\n", __func__, *num_clients);
 out:
 	fclose(f);
 	return ret;
@@ -292,7 +290,8 @@ void topology_update_hostname_of_neighbors(struct topologyd_private *priv,
 			if (!n) {
 				uint32_t key = ipaddr_hash(&e->ipv4);
 
-				fprintf(stderr, "@@@@@@@@@@@@@@@ Host " MACFMT " with ip = %s (0x%x)added to iptable at idx = %d\n", MAC2STR(e->macaddr), h->ipv4, e->ipv4.addr.ip4.s_addr, key);
+				dbg("Host " MACFMT " with ip = %s (0x%x)added to iptable at idx = %d\n",
+					MAC2STR(e->macaddr), h->ipv4, e->ipv4.addr.ip4.s_addr, key);
 				hlist_add_head(&e->iphlist, &priv->nftable.iptable[key]);
 			}
 		}
@@ -323,7 +322,7 @@ int topology_get_neigh_hostname(struct neigh_queue *q, uint8_t *macaddr)
 	if (ret || num <= 0)
 		return -1;
 
-	fprintf(stderr, "%s: -- %d -- num-dhcp-entries = %d\n", __func__, __LINE__, num);
+	dbg("%s: num-dhcphosts = %d\n", __func__, num);
 	hosts = (struct dhcp_clients *)entries;
 	for (i = 0; i < num; i++) {
 		h = hosts + i;
@@ -333,12 +332,12 @@ int topology_get_neigh_hostname(struct neigh_queue *q, uint8_t *macaddr)
 			e->ipv4.family = AF_INET;
 			e->leasetime = h->leasetime;
 
-			fprintf(stderr, "%s: -- %d -- expected -------\n", __func__, __LINE__);
 			n = neigh_lookup_by_ipaddr(priv, &e->ipv4);
 			if (!n) {
 				uint32_t key = ipaddr_hash(&e->ipv4);
 
-				fprintf(stderr, "@@@@@@@@@@@@@@@ Host " MACFMT " with ip = %s (0x%x)added to iptable at idx = %d\n", MAC2STR(e->macaddr), h->ipv4, e->ipv4.addr.ip4.s_addr, key);
+				dbg("Host " MACFMT " with ip = %s (0x%x)added to iptable at idx = %d\n",
+					MAC2STR(e->macaddr), h->ipv4, e->ipv4.addr.ip4.s_addr, key);
 				hlist_add_head(&e->iphlist, &priv->nftable.iptable[key]);
 			}
 
@@ -373,7 +372,7 @@ int topology_register_notifier_file(struct topologyd_private *priv, const char *
 
 	priv->fd_dhcp4 = inotify_init1(IN_NONBLOCK);
 	if (priv->fd_dhcp4 == -1) {
-		fprintf(stderr, "Error: %s\n", strerror(errno));
+		dbg("Error: %s\n", strerror(errno));
 		return -1;
 	}
 
@@ -469,22 +468,20 @@ int topologyd_init_private(struct topologyd_private *priv)
 {
 	int ret;
 
-	fprintf(stderr, "%s --->\n", __func__);
-
 #if 0
 	priv->use_ieee1905 = false;
 	priv->i1905 = lookup_object(priv->bus, IEEE1905_OBJECT);
 	if (priv->i1905 != OBJECT_INVALID) {
-		fprintf(stderr, "%s: Successfully got %s object (id = %u)\n",
+		dbg("%s: Successfully got %s object (id = %u)\n",
 			__func__, IEEE1905_OBJECT, priv->i1905);
 		priv->i1905_topology = lookup_object(priv->bus, IEEE1905_TOPOLOGY_OBJECT);
 		if (priv->i1905_topology != OBJECT_INVALID) {
-			fprintf(stderr, "%s: Successfully got %s object (id = %u)\n",
+			dbg("%s: Successfully got %s object (id = %u)\n",
 				__func__, IEEE1905_TOPOLOGY_OBJECT, priv->i1905_topology);
 			priv->use_ieee1905 = true;
 		}
 	} else {
-		fprintf(stderr, "%s: Failed to get %s object\n", __func__, IEEE1905_OBJECT);
+		dbg("%s: Failed to get %s object\n", __func__, IEEE1905_OBJECT);
 	}
 #endif
 	INIT_LIST_HEAD(&priv->iflist);
@@ -612,7 +609,7 @@ int topologyd_exit(void *handle)
 	ubus_free(priv->bus);
 	uloop_done();
 	free(priv);
-	fprintf(stderr, "topologyd_exit\n");
+	dbg("topologyd_exit\n");
 	return 0;
 }
 
