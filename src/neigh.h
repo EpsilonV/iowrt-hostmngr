@@ -96,6 +96,7 @@ struct neigh_history_entry {
 };
 
 extern void neigh_history_free(void *q);
+extern struct neigh_history_entry *neigh_history_lookup(void *nq, uint8_t *macaddr);
 
 struct neigh_queue {
 	struct hlist_head table[NEIGH_ENTRIES_MAX];

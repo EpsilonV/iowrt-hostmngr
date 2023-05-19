@@ -15,29 +15,7 @@
 #include <arpa/inet.h>
 #include <sys/time.h>
 
-
-struct topologyd_useropts {
-	const char *ubus_sockpath;
-	const char *pidfile;
-	const char *objname;
-	bool daemonize;
-	const char *conffile;
-	const char *confpath;
-	int debug_level;
-	const char *logfile;
-	bool logfile_isfifo;
-	bool syslogging;
-	const char *alid;
-	bool lo;
-};
-
-/* default options */
-#define TOPOLOGY_CONFFILE_PATH        "/etc/config"
-#define TOPOLOGY_OBJECT               "topology"
-#define TOPOLOGY_CONFFILE             "topology"
-#define IEEE1905_OBJECT               "ieee1905"
-#define IEEE1905_TOPOLOGY_OBJECT      IEEE1905_OBJECT".topology"
-#define TOPOLOGYD_PIDFILE             "/var/run/"TOPOLOGY_OBJECT".pid"
+#include <easy/easy.h>
 
 void do_daemonize(const char *pidfile);
 int timeradd_msecs(struct timeval *a, unsigned long msecs, struct timeval *res);

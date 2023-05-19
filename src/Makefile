@@ -1,5 +1,5 @@
 CC ?= gcc
-EXECS = topologyd
+EXECS = hostmngr
 CFLAGS += -I. -D_GNU_SOURCE
 CFLAGS += -I/usr/include/libnl3
 CFLAGS += -ggdb3 -Wall -O0
@@ -21,7 +21,7 @@ OBJS =  lookup3_hash.o \
 	netlink.o \
 	stats.o \
 	ubus.o \
-	topology_main.o \
+	hostmngr.o \
 	main.o
 
 .PHONY: all clean
@@ -31,7 +31,7 @@ all: $(EXECS)
 %.o: %.c
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-topologyd: $(OBJS)
+hostmngr: $(OBJS)
 	$(CC) $(LDFLAGS) -L. -o $@ $^ $(LIBS)
 
 clean:

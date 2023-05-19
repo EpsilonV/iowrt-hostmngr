@@ -14,14 +14,15 @@
 
 #include "version.h"
 #include "util.h"
+#include "useropts.h"
 
-const char *PROG_NAME = "topologyd";
+const char *PROG_NAME = "hostmngr";
 extern int topologyd_main(void *user_options);
 
 
 static void usage(void)
 {
-	fprintf(stderr, "Usage: topologyd [options]\n");
+	fprintf(stderr, "Usage: %s [options]\n", PROG_NAME);
 	fprintf(stderr, "\n");
 	fprintf(stderr, "options:\n");
 	fprintf(stderr, "   -h               usage\n");
@@ -38,18 +39,18 @@ static void usage(void)
 
 static void print_version(void)
 {
-	printf("topologyd: version '%s-g%s'\n", verstring, githash);
+	printf("%s: version '%s-g%s'\n", PROG_NAME, verstring, githash);
 }
 
 int main(int argc, char **argv)
 {
 	struct topologyd_useropts opts = {
 		.ubus_sockpath = NULL,
-		.pidfile = TOPOLOGYD_PIDFILE,
-		.objname = TOPOLOGY_OBJECT,
+		.pidfile = HOSTMNGR_PIDFILE,
+		.objname = HOSTS_OBJECT,
 		.daemonize = false,
-		.conffile = TOPOLOGY_CONFFILE,
-		.confpath = TOPOLOGY_CONFFILE_PATH,
+		.conffile = HOSTS_CONFFILE,
+		.confpath = HOSTS_CONFFILE_PATH,
 		.debug_level = 2,
 		.syslogging = false,
 		.logfile = NULL,

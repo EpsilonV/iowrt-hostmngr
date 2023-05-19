@@ -8,14 +8,14 @@
  */
 
 
-#ifndef TOPO_USEROPTS_H
-#define TOPO_USEROPTS_H
+#ifndef USEROPTS_H
+#define USEROPTS_H
 
 /* default options */
-#define TOPOLOGYD_CONFFILE             "topology"
-#define TOPOLOGYD_CONFFILE_PATH        "/etc/config"
-#define TOPOLOGYD_OBJECT               "topology"
-#define TOPOLOGYD_PIDFILE              "/var/run/"TOPOLOGYD_OBJECT".pid"
+#define HOSTS_CONFFILE                "hosts"
+#define HOSTS_CONFFILE_PATH           "/etc/config"
+#define HOSTS_OBJECT                  "hosts"
+#define HOSTMNGR_PIDFILE              "/var/run/hostmngr.pid"
 
 struct topologyd_useropts {
 	const char *ubus_sockpath;
@@ -32,4 +32,9 @@ struct topologyd_useropts {
 	bool lo;
 };
 
-#endif /* TOPO_USEROPTS_H */
+
+#define IEEE1905_OBJECT               "ieee1905"
+#define IEEE1905_TOPOLOGY_OBJECT      IEEE1905_OBJECT".topology"
+
+
+#endif /* USEROPTS_H */

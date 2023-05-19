@@ -23,6 +23,7 @@
 
 #include "util.h"
 #include "debug.h"
+#include "useropts.h"
 
 extern const char *PROG_NAME;
 

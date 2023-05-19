@@ -1,5 +1,5 @@
 /*
- * ubus.c - ubus interface for status and management of topologyd.
+ * ubus.c - ubus interface for status and management of hostmngr.
  *
  * Copyright (C) 2023 IOPSYS Software Solutions AB. All rights reserved.
  *
@@ -603,7 +603,7 @@ int topologyd_publish_object(struct topologyd_private *p, const char *objname)
 		UBUS_METHOD_NOARG("info", topologyd_ubus_info),
 		UBUS_METHOD_NOARG("neighbors", topologyd_ubus_neighbors),
 		UBUS_METHOD_NOARG("arptable", topologyd_ubus_show_arptable),
-		UBUS_METHOD_NOARG("hosts", topologyd_ubus_show_hosts),
+		UBUS_METHOD_NOARG("show", topologyd_ubus_show_hosts),
 		UBUS_METHOD_NOARG("history", topologyd_ubus_show_history),
 		UBUS_METHOD_NOARG("refresh", topologyd_ubus_refresh),
 		UBUS_METHOD_NOARG("debug", topologyd_ubus_debug_output),

@@ -33,6 +33,7 @@
 
 #include "hlist.h"
 #include "util.h"
+#include "useropts.h"
 #include "debug.h"
 #include "timer.h"
 #include "neigh.h"
@@ -629,7 +630,7 @@ int topologyd_main(void *useropts)
 
 	ret = topologyd_init(&ctx, opts);
 	if (ret) {
-		err("%s : Failed to init.\n", TOPOLOGY_OBJECT);
+		err("%s : Failed to init.\n", HOSTS_OBJECT);
 		return -1;
 	}
 
