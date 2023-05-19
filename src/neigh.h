@@ -1,0 +1,160 @@
+/*
+ * neigh.h - header file for neighbor hosts management.
+ *
+ * Copyright (C) 2023 IOPSYS Software Solutions AB. All rights reserved.
+ *
+ * See LICENSE file for license related information.
+ *
+ */
+
+#ifndef NEIGH_H
+#define NEIGH_H
+
+#include <easy/easy.h>
+
+
+#define NEIGH_ENTRIES_MAX		128
+#define NEIGH_AGEOUT_DEFAULT		60000	/* ms */
+#define NEIGH_AGEOUT_QUICK		2000	/* ms */
+#define NEIGH_AGEOUT_PROBE		4000	/* ms */
+#define MAX_PROBE_COUNT			2
+
+#ifndef MAC_ADDR_HASH
+#define MAC_ADDR_HASH(a)	(a[0] ^ a[1] ^ a[2] ^ a[3] ^ a[4] ^ a[5])
+#endif
+
+#define neigh_hash(o)	(MAC_ADDR_HASH(o) & (NEIGH_ENTRIES_MAX - 1))
+
+struct ip_address_entry {
+	struct ip_address ip;
+	struct list_head list;
+};
+
+enum neigh_state {
+	NEIGH_STATE_UNKNOWN    = 0x00,
+	NEIGH_STATE_INCOMPLETE = 0x01,
+	NEIGH_STATE_REACHABLE  = 0x02,
+	NEIGH_STATE_STALE      = 0x04,
+	NEIGH_STATE_PROBING    = 0x10,
+	NEIGH_STATE_FAILED     = 0x20,
+};
+
+enum neigh_type {
+	NEIGH_TYPE_UNKNOWN,
+	NEIGH_TYPE_ETH,
+	NEIGH_TYPE_WIFI,
+};
+
+struct neigh_wanstats {
+	uint64_t ul_packets;
+	uint64_t ul_bytes;
+	uint64_t dl_packets;
+	uint64_t dl_bytes;
+};
+
+struct neigh_entry {
+	uint8_t macaddr[6];
+	uint16_t state;
+	char ifname[16];
+	uint16_t brport;		/* valid when 'ifname' is bridge type */
+	enum neigh_type type;
+	uint8_t is1905;
+	uint8_t is1905_slave;		/* member interface of 1905 device */
+	void *cookie;
+	char hostname[256];
+	struct ip_address ipv4;		/* from dhcp-lease table or neigh cache */
+	unsigned long leasetime;	/* lease time() end if dhcp addresses */
+	struct list_head iplist;	/* list of struct ip_address_entry */
+	struct hlist_node hlist;
+	struct hlist_node iphlist;
+	int probing;			/* when probing entry through arping etc. */
+	atimer_t probing_timer;
+
+	int unreachable;		/* mark entry nonreachable */
+	int delete_pending;
+	atimer_t delete_timer;
+	uint32_t ageing_time;    /* in msecs */
+	struct timeval ageing_tmo;
+	int probe_cnt;
+
+	uint32_t num_flows;
+	struct neigh_wanstats ws;
+	void *priv;
+};
+
+#define NEIGH_HISTORY_AGEOUT_DEFAULT		604800	/* 7 days in secs */
+
+struct neigh_history_entry {
+	time_t lastseen;
+	uint8_t macaddr[6];
+	char hostname[256];
+	enum neigh_type type;
+	uint32_t timeout;		 /* in secs */
+	atimer_t delete_timer;
+	struct hlist_node hlist;
+	void *priv;
+};
+
+extern void neigh_history_free(void *q);
+
+struct neigh_queue {
+	struct hlist_head table[NEIGH_ENTRIES_MAX];
+	struct hlist_head history[NEIGH_ENTRIES_MAX];
+	uint32_t num_history;
+	int pending_cnt;
+	atimer_t ageing_timer;
+	struct timeval next_tmo;
+};
+
+struct neigh_flow_entry {
+	uint8_t macaddr[6];
+	struct ip_address sip;
+	struct ip_address dip;
+	uint16_t sport;
+	uint16_t dport;
+	uint32_t l4proto;
+	struct neigh_entry *neigh;
+	struct hlist_node hlist;
+};
+
+#define NEIGH_FLOW_ENTRIES_MAX		1024
+#define NEIGH_IP_ENTRIES_MAX		256
+
+struct neigh_flow_table {
+	uint32_t num;
+	struct hlist_head table[NEIGH_FLOW_ENTRIES_MAX];
+	struct hlist_head iptable[NEIGH_IP_ENTRIES_MAX];
+};
+
+uint32_t ipaddr_hash(struct ip_address *ip);
+
+struct neigh_ip_entry {
+	uint32_t num;
+	struct hlist_head table[NEIGH_IP_ENTRIES_MAX];
+};
+
+
+extern int neigh_queue_init(void *q);
+extern void neigh_queue_free(void *q);
+extern void neigh_queue_flush(void *q);
+struct neigh_entry *neigh_queue_print(void *q);
+
+void neigh_set_unreachable(void *nq, const char *ifname, int val);
+int neigh_set_type(void *q, uint8_t *macaddr, enum neigh_type type);
+uint16_t neigh_get_brport(void *q, uint8_t *macaddr);
+int neigh_set_1905(void *q, uint8_t *macaddr);
+int neigh_set_1905_slave(void *q, uint8_t *macaddr);
+bool is_neigh_1905(void *q, uint8_t *macaddr);
+
+struct neigh_entry *neigh_lookup(void *q, uint8_t *macaddr);
+struct neigh_entry *neigh_lookup_by_ipaddr(void *priv, struct ip_address *ip);
+
+int neigh_dequeue(void *q, uint8_t *macaddr, void **cookie);
+int neigh_enqueue(void *q, uint8_t *macaddr, uint16_t state, const char *ifname,
+		  enum neigh_type type, struct ip_address *ip, uint32_t timeout,
+		  void *cookie);
+
+
+void neigh_unlink_flowtable(void *priv, struct ip_address *ip4);
+
+#endif /* NEIGH_H */
