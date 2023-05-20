@@ -10,11 +10,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <libubox/list.h>
 #include <libubus.h>
 #include <easy/easy.h>
 
-#include "list.h"
-#include "hlist.h"
 #include "debug.h"
 #include "util.h"
 #include "timer.h"

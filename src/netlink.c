@@ -40,7 +40,6 @@
 
 #include <easy/easy.h>
 
-#include "hlist.h"
 #include "debug.h"
 #include "util.h"
 #include "timer.h"

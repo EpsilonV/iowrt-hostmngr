@@ -31,7 +31,6 @@
 
 #include <easy/easy.h>
 
-#include "hlist.h"
 #include "util.h"
 #include "useropts.h"
 #include "debug.h"

@@ -27,8 +27,6 @@
 
 #include <easy/easy.h>
 
-#include "list.h"
-#include "hlist.h"
 #include "debug.h"
 #include "util.h"
 #include "timer.h"
