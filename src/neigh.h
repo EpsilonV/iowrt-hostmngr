@@ -66,7 +66,6 @@ struct neigh_entry {
 	unsigned long leasetime;	/* lease time() end if dhcp addresses */
 	struct list_head iplist;	/* list of struct ip_address_entry */
 	struct hlist_node hlist;
-	struct hlist_node iphlist;
 	int probing;			/* when probing entry through arping etc. */
 	atimer_t probing_timer;
 
@@ -77,7 +76,8 @@ struct neigh_entry {
 	struct timeval ageing_tmo;
 	int probe_cnt;
 
-	uint32_t num_flows;
+	uint32_t num_tcp;
+	uint32_t num_udp;
 	struct neigh_wanstats ws;
 	void *priv;
 };
@@ -89,6 +89,7 @@ struct neigh_history_entry {
 	uint8_t macaddr[6];
 	char hostname[256];
 	enum neigh_type type;
+	struct neigh_wanstats ws;
 	uint32_t timeout;		 /* in secs */
 	atimer_t delete_timer;
 	struct hlist_node hlist;
@@ -99,12 +100,22 @@ extern void neigh_history_free(void *q);
 extern struct neigh_history_entry *neigh_history_lookup(void *nq, uint8_t *macaddr);
 
 struct neigh_queue {
-	struct hlist_head table[NEIGH_ENTRIES_MAX];
-	struct hlist_head history[NEIGH_ENTRIES_MAX];
+	struct hlist_head table[NEIGH_ENTRIES_MAX];	/* hashtable of struct neigh_entry */
+	struct hlist_head history[NEIGH_ENTRIES_MAX];	/* hashtable of struct neigh_entry */
 	uint32_t num_history;
 	int pending_cnt;
 	atimer_t ageing_timer;
 	struct timeval next_tmo;
+};
+
+struct neigh_ip_entry {
+	struct ip_address ip;
+	uint32_t num_tcp;
+	uint32_t num_udp;
+	struct neigh_wanstats ws;
+	struct hlist_node iphlist;
+	uint8_t macaddr[6];
+	void *neigh;
 };
 
 struct neigh_flow_entry {
@@ -114,25 +125,21 @@ struct neigh_flow_entry {
 	uint16_t sport;
 	uint16_t dport;
 	uint32_t l4proto;
-	struct neigh_entry *neigh;
+	struct neigh_ip_entry *ipneigh;
 	struct hlist_node hlist;
 };
+
 
 #define NEIGH_FLOW_ENTRIES_MAX		1024
 #define NEIGH_IP_ENTRIES_MAX		256
 
 struct neigh_flow_table {
 	uint32_t num;
-	struct hlist_head table[NEIGH_FLOW_ENTRIES_MAX];
-	struct hlist_head iptable[NEIGH_IP_ENTRIES_MAX];
+	struct hlist_head table[NEIGH_FLOW_ENTRIES_MAX];	/* hashtable of struct neigh_flow_entry */
+	struct hlist_head iptable[NEIGH_IP_ENTRIES_MAX];	/* hashtable of struct neigh_ip_entry */
 };
 
 uint32_t ipaddr_hash(struct ip_address *ip);
-
-struct neigh_ip_entry {
-	uint32_t num;
-	struct hlist_head table[NEIGH_IP_ENTRIES_MAX];
-};
 
 
 extern int neigh_queue_init(void *q);
@@ -149,12 +156,15 @@ bool is_neigh_1905(void *q, uint8_t *macaddr);
 
 struct neigh_entry *neigh_lookup(void *q, uint8_t *macaddr);
 struct neigh_entry *neigh_lookup_by_ipaddr(void *priv, struct ip_address *ip);
+struct neigh_ip_entry *neigh_ip_entry_lookup(void *priv, struct ip_address *ip);
 
 int neigh_dequeue(void *q, uint8_t *macaddr, void **cookie);
 int neigh_enqueue(void *q, uint8_t *macaddr, uint16_t state, const char *ifname,
 		  enum neigh_type type, struct ip_address *ip, uint32_t timeout,
 		  void *cookie);
 
+int neigh_update_ip_entry_stats(void *priv, struct ip_address *ip,
+				struct neigh_entry *n);
 
 void neigh_unlink_flowtable(void *priv, struct ip_address *ip4);
 

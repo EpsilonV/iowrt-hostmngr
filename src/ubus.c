@@ -369,6 +369,8 @@ int topologyd_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			if (e->unreachable)
 				continue;
 
+			neigh_update_ip_entry_stats(p, &e->ipv4, e);
+
 			aa = blobmsg_open_table(&bb, "");
 			hwaddr_ntoa(e->macaddr, macstr);
 			blobmsg_add_string(&bb, "macaddress", macstr);
@@ -382,7 +384,8 @@ int topologyd_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			blobmsg_add_u8(&bb, "is1905", e->is1905 ? true : false);
 			rtnl_neigh_state2str(e->state, statestr, sizeof(statestr));
 			blobmsg_add_string(&bb, "state", statestr);
-			blobmsg_add_u32(&bb, "num_connections", e->num_flows);
+			blobmsg_add_u32(&bb, "num_tcp", e->num_tcp);
+			blobmsg_add_u32(&bb, "num_udp", e->num_udp);
 
 			brport = neigh_get_brport(q, e->macaddr);
 			if (brport != 0xffff) {
@@ -471,6 +474,8 @@ int topologyd_ubus_show_history(struct ubus_context *ctx, struct ubus_object *ob
 			continue;
 
 		hlist_for_each_entry(e, &q->history[i], hlist) {
+			void *wt;
+
 			aa = blobmsg_open_table(&bb, "");
 
 			blobmsg_add_u32(&bb, "idx", i);
@@ -478,6 +483,14 @@ int topologyd_ubus_show_history(struct ubus_context *ctx, struct ubus_object *ob
 			blobmsg_add_string(&bb, "macaddress", macstr);
 			blobmsg_add_string(&bb, "hostname", e->hostname);
 			blobmsg_add_u8(&bb, "iswifi", e->type == NEIGH_TYPE_WIFI ? true : false);
+
+			wt = blobmsg_open_table(&bb, "wan_stats");
+			blobmsg_add_u64(&bb, "tx_packets", e->ws.ul_packets);
+			blobmsg_add_u64(&bb, "tx_bytes", e->ws.ul_bytes);
+			blobmsg_add_u64(&bb, "rx_packets", e->ws.dl_packets);
+			blobmsg_add_u64(&bb, "rx_bytes", e->ws.dl_bytes);
+			blobmsg_close_table(&bb, wt);
+
 			blobmsg_close_table(&bb, aa);
 		}
 	}
@@ -514,8 +527,11 @@ int topologyd_ubus_debug_output(struct ubus_context *ctx, struct ubus_object *ob
 		hlist_for_each_entry(e, &q->table[i], hlist) {
 			aa = blobmsg_open_table(&bb, "");
 			char ip4buf[32] = {0};
+			char nstr[32] = {0};
 
 			blobmsg_add_u32(&bb, "idx", i);
+			snprintf(nstr, sizeof(nstr), "%p", e);
+			blobmsg_add_string(&bb, "@", nstr);
 			hwaddr_ntoa(e->macaddr, macstr);
 			blobmsg_add_string(&bb, "macaddress", macstr);
 			blobmsg_add_string(&bb, "hostname", e->hostname);
@@ -528,7 +544,7 @@ int topologyd_ubus_debug_output(struct ubus_context *ctx, struct ubus_object *ob
 
 	a = blobmsg_open_array(&bb, "ipaddr_table");
 	for (i = 0; i < NEIGH_IP_ENTRIES_MAX; i++) {
-		struct neigh_entry *e = NULL;
+		struct neigh_ip_entry *e = NULL;
 		char macstr[18] = {0};
 
 		if (hlist_empty(&ft->iptable[i]))
@@ -536,14 +552,27 @@ int topologyd_ubus_debug_output(struct ubus_context *ctx, struct ubus_object *ob
 
 		hlist_for_each_entry(e, &ft->iptable[i], iphlist) {
 			aa = blobmsg_open_table(&bb, "");
-			char ip4buf[32] = {0};
+			char ipbuf[32] = {0};
+			char nstr[32] = {0};
+			void *wt;
 
 			blobmsg_add_u32(&bb, "idx", i);
 			hwaddr_ntoa(e->macaddr, macstr);
 			blobmsg_add_string(&bb, "macaddress", macstr);
-			blobmsg_add_string(&bb, "hostname", e->hostname);
-			inet_ntop(e->ipv4.family, &e->ipv4.addr, ip4buf, sizeof(ip4buf));
-			blobmsg_add_string(&bb, "ipv4addr", ip4buf);
+			inet_ntop(e->ip.family, &e->ip.addr, ipbuf, sizeof(ipbuf));
+			blobmsg_add_string(&bb, "ipv4addr", ipbuf);
+			snprintf(nstr, sizeof(nstr), "0x%p", e->neigh ? e->neigh : 0);
+			blobmsg_add_string(&bb, "@neigh", nstr);
+
+			wt = blobmsg_open_table(&bb, "wan_stats");
+			blobmsg_add_u32(&bb, "num_tcp", e->num_tcp);
+			blobmsg_add_u32(&bb, "num_udp", e->num_udp);
+			blobmsg_add_u64(&bb, "tx_packets", e->ws.ul_packets);
+			blobmsg_add_u64(&bb, "tx_bytes", e->ws.ul_bytes);
+			blobmsg_add_u64(&bb, "rx_packets", e->ws.dl_packets);
+			blobmsg_add_u64(&bb, "rx_bytes", e->ws.dl_bytes);
+			blobmsg_close_table(&bb, wt);
+
 			blobmsg_close_table(&bb, aa);
 		}
 	}
@@ -714,6 +743,8 @@ static void topologyd_wifi_sta_event_handler(struct topologyd_private *p,
 		if (add) {
 			int ret;
 
+			dbg("%s: neigh_enqueue " MACFMT " (priv = %p) >>>\n",
+			    __func__, MAC2STR(macaddr), p);
 			ret = neigh_enqueue(&p->neigh_q, macaddr,
 				      NEIGH_STATE_REACHABLE,
 				      ifname,
@@ -726,10 +757,10 @@ static void topologyd_wifi_sta_event_handler(struct topologyd_private *p,
 				ret = topology_get_neigh_hostname(&p->neigh_q, macaddr);
 			}
 		} else if (del) {
+			dbg("%s: neigh_dequeue " MACFMT " (priv = %p) >>>\n",
+			    __func__, MAC2STR(macaddr), p);
 			neigh_dequeue(&p->neigh_q, macaddr, NULL);
 		}
-
-		//topologyd_send_topology_notification(p, ifname); //TODO
 	}
 }
 

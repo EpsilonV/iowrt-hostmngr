@@ -1,5 +1,5 @@
 /*
- * topology_main.c - main implementation file for topologyd.
+ * hostmngr.c - implementation file for network hosts management.
  *
  * Copyright (C) 2023 IOPSYS Software Solutions AB. All rights reserved.
  *
@@ -269,7 +269,8 @@ void topology_update_hostname_of_neighbors(struct topologyd_private *priv,
 		char hostname[256];
 		unsigned long leasetime;
 	} *h, *hosts = (struct dhcp_clients *)dhclients;
-	struct neigh_entry *e = NULL, *n;
+	struct neigh_entry *e = NULL;
+	struct neigh_ip_entry *ipn;
 	int i;
 
 
@@ -285,13 +286,12 @@ void topology_update_hostname_of_neighbors(struct topologyd_private *priv,
 			e->ipv4.family = AF_INET;
 			e->leasetime = h->leasetime;
 
-			n = neigh_lookup_by_ipaddr(priv, &e->ipv4);
-			if (!n) {
-				uint32_t key = ipaddr_hash(&e->ipv4);
-
-				dbg("Host " MACFMT " with ip = %s (0x%x)added to iptable at idx = %d\n",
-					MAC2STR(e->macaddr), h->ipv4, e->ipv4.addr.ip4.s_addr, key);
-				hlist_add_head(&e->iphlist, &priv->nftable.iptable[key]);
+			ipn = neigh_ip_entry_lookup2(priv, &e->ipv4);
+			if (ipn) {
+				ipn->neigh = e;
+				memcpy(ipn->macaddr, e->macaddr, 6);
+				dbg("Host " MACFMT " with ip = %s (0x%x) added to iptable\n",
+				    MAC2STR(e->macaddr), h->ipv4, e->ipv4.addr.ip4.s_addr);
 			}
 		}
 	}
@@ -306,7 +306,8 @@ int topology_get_neigh_hostname(struct neigh_queue *q, uint8_t *macaddr)
 		char hostname[256];
 		unsigned long leasetime;
 	} *h, *hosts;
-	struct neigh_entry *e = NULL, *n;
+	struct neigh_entry *e = NULL;
+	struct neigh_ip_entry *ipn;
 	int i;
 
 	void *entries = NULL;
@@ -331,15 +332,13 @@ int topology_get_neigh_hostname(struct neigh_queue *q, uint8_t *macaddr)
 			e->ipv4.family = AF_INET;
 			e->leasetime = h->leasetime;
 
-			n = neigh_lookup_by_ipaddr(priv, &e->ipv4);
-			if (!n) {
-				uint32_t key = ipaddr_hash(&e->ipv4);
-
-				dbg("Host " MACFMT " with ip = %s (0x%x)added to iptable at idx = %d\n",
-					MAC2STR(e->macaddr), h->ipv4, e->ipv4.addr.ip4.s_addr, key);
-				hlist_add_head(&e->iphlist, &priv->nftable.iptable[key]);
+			ipn = neigh_ip_entry_lookup2(priv, &e->ipv4);
+			if (ipn) {
+				ipn->neigh = e;
+				memcpy(ipn->macaddr, e->macaddr, 6);
+				dbg("Host " MACFMT " with ip = %s (0x%x) added to iptable\n",
+				    MAC2STR(e->macaddr), h->ipv4, e->ipv4.addr.ip4.s_addr);
 			}
-
 			ret = 0;
 			break;
 		}
