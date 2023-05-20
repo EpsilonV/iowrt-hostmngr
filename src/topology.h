@@ -234,7 +234,6 @@ struct topologyd_private {
 	struct ubus_context *bus;
 	struct ubus_object obj;
 	struct ubus_event_handler evh;
-	struct ubus_object objext;
 };
 
 
