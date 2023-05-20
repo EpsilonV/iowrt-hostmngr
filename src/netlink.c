@@ -239,8 +239,13 @@ static int topologyd_handle_neigh_tbl_change(struct topologyd_private *priv, boo
 
 	eh = neigh_history_lookup(&priv->neigh_q, macaddr);
 	if (eh && eh->type == NEIGH_TYPE_WIFI) {
-		dbg("Skip enqueue WiFi neigh through neigh table change\n");
-		return 0;
+		struct neigh_entry *e;
+
+		e = neigh_lookup(&priv->neigh_q, macaddr);
+		if (!e) {
+			dbg("Skip enqueue WiFi neigh through neigh table change\n");
+			return 0;
+		}
 	}
 
 	ret = neigh_enqueue(&priv->neigh_q, macaddr, state, ifname,
