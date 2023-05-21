@@ -645,7 +645,7 @@ int topologyd_get_known_neighbors(struct topologyd_private *priv, char *ifname)
 			uint8_t hwaddr[6] = {0};
 			uint16_t state;
 
-			nl_object_get((struct nl_object *) neigh);
+			nl_object_get((struct nl_object *)neigh);
 
 			state = rtnl_neigh_get_state(neigh);
 			lladdr = rtnl_neigh_get_lladdr(neigh);
@@ -663,13 +663,17 @@ int topologyd_get_known_neighbors(struct topologyd_private *priv, char *ifname)
 			ipaddr = rtnl_neigh_get_dst(neigh);
 			if (ipaddr) {
 				ip.family = nl_addr_get_family(ipaddr);
-				/* ignore states for ipv6 entries */
-				if (ip.family == AF_INET6)
-					continue;
-
 				if (ip.family == AF_INET6 || ip.family == AF_INET) {
 					memcpy(&ip.addr, nl_addr_get_binary_addr(ipaddr),
 					       nl_addr_get_len(ipaddr));
+				}
+
+				/* ignore states for ipv6 entries */
+				if (ip.family == AF_INET6) {
+					nl_object_put((struct nl_object *)neigh);
+					nobj = nl_cache_get_next(nobj);
+					neigh = (struct rtnl_neigh *)nobj;
+					continue;
 				}
 			}
 
@@ -681,7 +685,7 @@ int topologyd_get_known_neighbors(struct topologyd_private *priv, char *ifname)
 				ret = topology_get_neigh_hostname(&priv->neigh_q, hwaddr);  //TODO: cond
 			}
 
-			nl_object_put((struct nl_object *) neigh);
+			nl_object_put((struct nl_object *)neigh);
 		}
 
 		nobj = nl_cache_get_next(nobj);

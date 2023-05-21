@@ -214,7 +214,7 @@ int read_dhcpv4_lease_table(void **clients, int *num_clients)
 		char ipv4[24];
 		char hostname[256];
 		unsigned long leasetime;
-	} *hosts = NULL, *tmp = NULL;
+	} *hosts = NULL, *tmp = NULL, *ptr;
 	FILE *f = NULL;
 	char line[256];
 	int cnt = 0;
@@ -235,13 +235,17 @@ int read_dhcpv4_lease_table(void **clients, int *num_clients)
 		if (sscanf(line, "%lu %17s %23s %255s %255s", &leasetime,
 			   macaddr, ipaddr, hostname, clid) == 5) {
 
-			hosts = realloc(hosts, (cnt + 1) * sizeof(struct dhcp_clients));
-			if (!hosts) {
+			ptr = realloc(hosts, (cnt + 1) * sizeof(struct dhcp_clients));
+			if (!ptr) {
+				if (hosts)
+					free(hosts);
+
 				*num_clients = 0;
 				ret = -1;
 				goto out;
 			}
 
+			hosts = ptr;
 			tmp = hosts + cnt;
 			memset(tmp, 0, sizeof(struct dhcp_clients));
 			hwaddr_aton(macaddr, tmp->macaddr);
