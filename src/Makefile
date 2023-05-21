@@ -10,7 +10,7 @@ endif
 
 LIBS = -leasy -lubus -lubox -ljson-c -lblobmsg_json -luci
 LIBS += -lnl-3 -lnl-genl-3 -lnl-route-3
-LIBS += -lnetfilter_conntrack
+LIBS += -lnfnetlink -lmnl -lnetfilter_conntrack
 
 OBJS =  lookup3_hash.o \
 	util.o \
