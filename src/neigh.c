@@ -852,12 +852,14 @@ static int neigh_delete(struct neigh_entry *e)
 	return 0;
 }
 
+#if 0
 static void neigh_delete_timer_cb(atimer_t *t)
 {
 	struct neigh_entry *e = container_of(t, struct neigh_entry, delete_timer);
 
 	neigh_delete(e);
 }
+#endif
 
 int neigh_dequeue(void *nq, uint8_t *macaddr, void **cookie)
 {
