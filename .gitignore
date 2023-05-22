@@ -12,3 +12,4 @@ src/tags
 src/hostmngr
 .configured_*
 .pkgdir
+src/version.h

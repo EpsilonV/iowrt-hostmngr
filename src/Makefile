@@ -1,5 +1,6 @@
 CC ?= gcc
 EXECS = hostmngr
+HOSTMNGR_VERSION:=0.1
 CFLAGS += -I. -D_GNU_SOURCE
 CFLAGS += -I/usr/include/libnl3
 CFLAGS += -ggdb3 -Wall -O0
@@ -33,15 +34,26 @@ LIBS += -lwifi-7
 endif
 
 
-.PHONY: all clean
+.PHONY: all clean version.h
 
-all: $(EXECS)
+all: version $(EXECS)
 
 %.o: %.c
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 hostmngr: $(OBJS)
 	$(CC) $(LDFLAGS) -L. -o $@ $^ $(LIBS)
+
+version.h:
+	@(\
+	[ command -v git > /dev/null 2>&1 ] || { \
+		h=$(shell git rev-parse --short=8 HEAD); \
+	}; \
+	echo "const char *verstring = \"$(HOSTMNGR_VERSION)\";" > $@; \
+	echo "const char *githash = \"$$h\";" >> $@; \
+	)
+
+version: version.h
 
 clean:
 	rm -f *.o $(EXECS)
