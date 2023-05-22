@@ -286,8 +286,7 @@ struct neigh_ip_entry *neigh_ip_entry_lookup(void *priv, struct ip_address *ip)
 	return NULL;
 }
 
-struct neigh_ip_entry *neigh_ip_entry_lookup2(void *priv, struct ip_address *ip,
-					      void *neigh)
+struct neigh_ip_entry *neigh_ip_entry_lookup2(void *priv, struct ip_address *ip)
 {
 	struct neigh_ip_entry *e = NULL;
 	struct neigh_flow_table *ft;
@@ -312,7 +311,6 @@ struct neigh_ip_entry *neigh_ip_entry_lookup2(void *priv, struct ip_address *ip,
 		return NULL;
 	}
 
-	e->neigh = neigh;
 	memcpy(&e->ip, ip, sizeof(struct ip_address));
 	key = ipaddr_hash(ip);
 	hlist_add_head(&e->iphlist, &ft->iptable[key]);
