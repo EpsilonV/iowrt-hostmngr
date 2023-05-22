@@ -36,8 +36,6 @@ int ipaddr_equal(struct ip_address *a, struct ip_address *b);
 int if_brportnum(const char *ifname);
 int if_getmediatype(const char *ifname, enum if_mediatype *mtype);
 
-int is_wifi_interface(const char *ifname);
-
 #ifndef BIT
 #define BIT(x)	(1 << (x))
 #endif

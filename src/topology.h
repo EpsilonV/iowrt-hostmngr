@@ -153,6 +153,7 @@ struct local_interface {
 	uint8_t operstate;
 	bool is_bridge;
 	bool is_brif;
+	bool is_ap;
 	uint32_t brport;
 	int br_ifindex;
 	uint32_t num_ipaddrs;

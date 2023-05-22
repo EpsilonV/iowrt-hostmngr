@@ -18,6 +18,7 @@
 #include "util.h"
 #include "timer.h"
 #include "neigh.h"
+#include "wifi_api.h"
 
 #include "topology.h"
 #include "lookup3_hash.h"
@@ -617,6 +618,37 @@ bool is_neigh_1905(void *nq, uint8_t *macaddr)
 	is1905 = e->is1905 == 1 ? true : false;
 
 	return is1905;
+}
+
+int neigh_is_wifi_type(void *priv, uint8_t *macaddr)
+{
+	struct topologyd_private *p = (struct topologyd_private *)priv;
+	struct local_interface *iface;
+
+
+	if (!p || list_empty(&p->iflist))
+		return -1;
+
+	list_for_each_entry(iface, &p->iflist, list) {
+		if (iface->is_ap) {
+			uint8_t stas[6*128] = {0};
+			int num = 128;
+			int ret;
+			int i;
+
+			ret = ap_get_assoclist(iface->ifname, stas, &num);
+			if (ret)
+				continue;
+
+			for (i = 0; i < num; i++) {
+				if (!memcmp(&stas[i*6], macaddr, 6)) {
+					return 1;
+				}
+			}
+		}
+	}
+
+	return 0;
 }
 
 int neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state, const char *ifname,

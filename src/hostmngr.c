@@ -31,6 +31,7 @@
 
 #include <easy/easy.h>
 
+#include "wifi_api.h"
 #include "util.h"
 #include "useropts.h"
 #include "debug.h"
@@ -102,10 +103,13 @@ void enum_interfaces_cb(struct nl_object *obj, void *arg)
 		}
 	}
 
-	if (is_wifi_interface(iface->ifname))
+	if (is_wifi_interface(iface->ifname)) {
 		iface->mediatype = IF_MEDIA_WIFI;
-	else
+		if (is_ap_interface(iface->ifname))
+			iface->is_ap = true;
+	} else {
 		iface->mediatype = IF_MEDIA_ETH;
+	}
 
 	list_add_tail(&iface->list, argp->iflist);
 	*argp->n += 1;

@@ -174,51 +174,6 @@ int topologyd_update_neigh_brport(struct topologyd_private *priv, char *brname)
 	return 0;
 }
 
-static int topologyd_neigh_is_wifi_type(struct topologyd_private *priv, char *ifname,
-				    uint8_t *macaddr)
-{
-	struct local_interface *iface;
-	enum if_mediatype mtype;
-#if 0
-	struct ieee80211_info *wifi;
-	uint8_t stas[768] = {0};
-	int num = 128;
-	int ret;
-	int i;
-#endif
-
-
-	if (if_isbridge(ifname)) {
-		warn("Only non-composite ifname is allowed in this function\n");
-		return 0;
-	}
-
-	if_getmediatype(ifname, &mtype);
-	if (mtype != IF_MEDIA_WIFI)
-		return 0;
-
-	iface = topologyd_ifname_to_interface(priv, ifname);
-	if (!iface || iface->mediainfo == NULL)
-		return 0;
-
-#if 0	//TODO
-	wifi = (struct ieee80211_info *)iface->mediainfo;
-	if (wifi->role != IEEE80211_ROLE_AP)
-		return 0;
-
-	ret = platform_wifi_get_assoclist(ifname, stas, &num);
-	if (ret)
-		return 0;
-
-	for (i = 0; i < num; i++) {
-		if (!memcmp(&stas[i*6], macaddr, 6)) {
-			return 1;
-		}
-	}
-#endif
-
-	return 0;
-}
 
 static int topologyd_handle_neigh_tbl_change(struct topologyd_private *priv, bool add,
 					 char *ifname, uint8_t *macaddr,
@@ -269,11 +224,14 @@ static int topologyd_handle_neigh_tbl_change(struct topologyd_private *priv, boo
 		}
 	}
 
+#if 0
 	/* if the new neigh is of wifi type, mark it accordingly */
 	if (/* ret > 0 && */ ifname) {
-		if (topologyd_neigh_is_wifi_type(priv, ifname, macaddr))
+		if (neigh_is_wifi_type(priv, macaddr))
 			neigh_set_type(&priv->neigh_q, macaddr, NEIGH_TYPE_WIFI);
 	}
+#endif
+
 
 #if 1	//def NEIGH_DEBUG
 	if (priv->neigh_q.pending_cnt > 0) {
@@ -644,6 +602,7 @@ int topologyd_get_known_neighbors(struct topologyd_private *priv, char *ifname)
 			struct ip_address ip = {0};
 			uint8_t hwaddr[6] = {0};
 			uint16_t state;
+			enum neigh_type type = NEIGH_TYPE_UNKNOWN;
 
 			nl_object_get((struct nl_object *)neigh);
 
@@ -677,9 +636,12 @@ int topologyd_get_known_neighbors(struct topologyd_private *priv, char *ifname)
 				}
 			}
 
-			ret = neigh_enqueue(&priv->neigh_q, hwaddr, state, ifname,
-				      NEIGH_TYPE_UNKNOWN, &ip,
-				      NEIGH_AGEOUT_DEFAULT, NULL);
+			if (neigh_is_wifi_type(priv, hwaddr))
+				type = NEIGH_TYPE_WIFI;
+
+			ret = neigh_enqueue(&priv->neigh_q, hwaddr, state,
+					    ifname, type, &ip,
+					    NEIGH_AGEOUT_DEFAULT, NULL);
 			if (ret > 0) {
 				/* new neigh added */
 				ret = topology_get_neigh_hostname(&priv->neigh_q, hwaddr);  //TODO: cond

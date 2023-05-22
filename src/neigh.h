@@ -154,6 +154,8 @@ int neigh_set_1905(void *q, uint8_t *macaddr);
 int neigh_set_1905_slave(void *q, uint8_t *macaddr);
 bool is_neigh_1905(void *q, uint8_t *macaddr);
 
+int neigh_is_wifi_type(void *priv, uint8_t *macaddr);
+
 struct neigh_entry *neigh_lookup(void *q, uint8_t *macaddr);
 struct neigh_entry *neigh_lookup_by_ipaddr(void *priv, struct ip_address *ip);
 struct neigh_ip_entry *neigh_ip_entry_lookup(void *priv, struct ip_address *ip);

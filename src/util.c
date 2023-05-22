@@ -35,6 +35,7 @@
 
 #include <easy/easy.h>
 #include "debug.h"
+#include "wifi_api.h"
 #include "util.h"
 
 
@@ -184,34 +185,6 @@ int if_brportnum(const char *ifname)
 	return portnum;
 }
 
-int is_wifi_interface(const char *ifname)
-{
-	//char parent[16] = {0};
-	char path[512] = {0};
-	char rpath[PATH_MAX] = {0};
-	struct stat s;
-
-	memset(&s, 0, sizeof(struct stat));
-	snprintf(path, 512, "/sys/class/net/%s/phy80211", ifname);
-	realpath(path, rpath);
-	if (lstat(rpath, &s) != -1) {
-		if (S_ISDIR(s.st_mode)) {
-			return 1;
-		}
-	}
-
-#if 0	//TODO
-	/* WDS interface also has WiFi mediatype */
-	if (platform_wifi_get_4addr_parent(ifname, parent) == 0 &&
-	    strlen(parent)) {
-		return 1;
-	}
-#endif
-
-	return 0;
-}
-
-
 int if_getmediatype(const char *ifname, enum if_mediatype *mtype)
 {
 	*mtype = IF_MEDIA_ETH;
@@ -231,11 +204,4 @@ int ipaddr_equal(struct ip_address *a, struct ip_address *b)
 	return !memcmp(&a->addr, &b->addr, a->family == AF_INET ?
 			sizeof(struct in_addr) :
 			sizeof(struct in6_addr));
-
-	/*
-	if (a && b && a->family == b->family)
-		return !memcmp(a->addr, b->addr, sizeof(a->addr));
-
-	return 0;
-	*/
 }
