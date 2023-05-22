@@ -212,26 +212,8 @@ static int topologyd_handle_neigh_tbl_change(struct topologyd_private *priv, boo
 	}
 
 	/* update bridge port_nos on which the hosts are last seen */
-	if (if_isbridge(ifname)) {
+	if (if_isbridge(ifname))
 		topologyd_update_neigh_brport(priv, ifname);
-
-		if (1 /* ret > 0 */) {
-			uint16_t brport;
-
-			brport = neigh_get_brport(&priv->neigh_q, macaddr);
-			if (brport != 0xffff)
-				ifname = topology_brport_to_ifname(priv, brport);
-		}
-	}
-
-#if 0
-	/* if the new neigh is of wifi type, mark it accordingly */
-	if (/* ret > 0 && */ ifname) {
-		if (neigh_is_wifi_type(priv, macaddr))
-			neigh_set_type(&priv->neigh_q, macaddr, NEIGH_TYPE_WIFI);
-	}
-#endif
-
 
 #if 1	//def NEIGH_DEBUG
 	if (priv->neigh_q.pending_cnt > 0) {
