@@ -16,6 +16,9 @@
 #define HOSTS_CONFFILE_PATH           "/etc/config"
 #define HOSTS_OBJECT                  "hosts"
 #define HOSTMNGR_PIDFILE              "/var/run/hostmngr.pid"
+#define MAX_ALLOWED_EXCLUDE           10
+#define MAX_ZONES                     8
+#define MAX_IFNAMES                   8
 
 struct topologyd_useropts {
 	const char *ubus_sockpath;
@@ -30,6 +33,12 @@ struct topologyd_useropts {
 	bool syslogging;
 	const char *alid;
 	bool lo;
+	char *zone[MAX_ZONES];
+	int num_zone;
+	char *ifname[MAX_IFNAMES];
+	int num_ifname;
+	char *exclude_ifnames[MAX_ALLOWED_EXCLUDE];
+	int num_exclude;
 };
 
 

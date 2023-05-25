@@ -75,6 +75,7 @@ void enum_interfaces_cb(struct nl_object *obj, void *arg)
 
 	strncpy(iface->ifname, rtnl_link_get_name(link), 16);
 	iface->ifindex = rtnl_link_get_ifindex(link);
+	iface->exclude = 1;
 
 	a = rtnl_link_get_addr(link);
 	if (nl_addr_get_len(a) == 6)
@@ -172,15 +173,71 @@ void topology_print_interfaces(struct topologyd_private *priv)
 	}
 }
 
-int topology_exclude_interfaces(struct topologyd_private *priv)
+#if 0
+int topology_enumerate_interfaces_in_zone(struct topologyd_private *priv,
+					  const char *zone, char *iflist,
+					  int *num)
+{
+
+}
+#endif
+
+
+int topology_include_interface(struct topologyd_private *priv, const char *ifname)
 {
 	struct local_interface *e;
 
-	//TODO: exclude wan interface(s) by default.
+	if (if_isbridge(ifname)) {
+		char ifnames[32][16] = {0};
+		int n = 32;
+		int ret;
+		int i;
+
+		ret = br_get_iflist(ifname, &n, ifnames);
+		if (ret)
+			return -1;
+
+		list_for_each_entry(e, &priv->iflist, list) {
+			for (i = 0; i < n; i++) {
+				if (!strncmp(e->ifname, ifnames[i], strlen(e->ifname))) {
+					e->exclude = 0;
+					dbg("Include interface '%s'\n", e->ifname);
+					break;
+				}
+			}
+		}
+	}
 
 	list_for_each_entry(e, &priv->iflist, list) {
-		if (!strncmp(e->ifname, "eth4", 4))
-			e->exclude = 1;
+		if (!strncmp(e->ifname, ifname, strlen(e->ifname))) {
+			e->exclude = 0;
+			dbg("Include interface '%s'\n", e->ifname);
+			break;
+		}
+	}
+
+	return 0;
+}
+
+int topology_exclude_interfaces(struct topologyd_private *priv, void *useropts)
+{
+	struct topologyd_useropts *uopts = (struct topologyd_useropts *)useropts;
+	struct local_interface *e;
+	int i;
+
+	/* exclude interface(s) passed in cmdline */
+	if (!uopts || uopts->num_exclude == 0)
+		return 0;
+
+	list_for_each_entry(e, &priv->iflist, list) {
+		for (i = 0; i < uopts->num_exclude; i++) {
+			if (!strncmp(e->ifname, uopts->exclude_ifnames[i],
+				     strlen(e->ifname))) {
+
+				e->exclude = 1;
+				break;
+			}
+		}
 	}
 
 	return 0;
@@ -470,7 +527,7 @@ static void topologyd_periodic_refresh(atimer_t *t)
 	timer_set(t, 5000);
 }
 
-int topologyd_init_private(struct topologyd_private *priv)
+int topologyd_init_private(struct topologyd_private *priv, void *useropts)
 {
 	int ret;
 
@@ -495,7 +552,8 @@ int topologyd_init_private(struct topologyd_private *priv)
 	if (!ret)
 		topology_print_interfaces(priv);
 
-	topology_exclude_interfaces(priv);
+	topology_include_interface(priv, DEFAULT_LAN_IFNAME);
+	topology_exclude_interfaces(priv, useropts);
 
 	neigh_queue_init(&priv->neigh_q);
 
@@ -542,21 +600,18 @@ int topologyd_init(void **priv, void *opts)
 	ubus_add_uloop(p->bus);
 
 #if 0
-	/* read from config */
-	topologyd_config_defaults(&p->cfg);
-	ret = topologyd_reconfig(&p->cfg, uopts->confpath, uopts->conffile);
+	hostmngr_config_defaults(&p->cfg);
+	ret = hostmngr_reconfig(&p->cfg, uopts->confpath, uopts->conffile);
 	if (ret) {
 		err("Invalid config\n");
 		goto out_err;
 	}
-
-	topologyd_dump_config(&p->cfg);
+	hostmngr_dump_config(&p->cfg);
 #endif
 
-	ret = topologyd_init_private(p);
+	ret = topologyd_init_private(p, opts);
 	if (ret)
 		goto out_err;
-
 
 	ret = topologyd_publish_object(p, uopts->objname);
 	if (ret)
@@ -619,7 +674,7 @@ int topologyd_exit(void *handle)
 	return 0;
 }
 
-int topologyd_main(void *useropts)
+int hostmngr_main(void *useropts)
 {
 	struct topologyd_useropts *opts = (struct topologyd_useropts *)useropts;
 	void *ctx;

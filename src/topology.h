@@ -145,6 +145,28 @@ struct node_interface {
 	bool invalid;
 };
 
+#define DEFAULT_HISTORY_FILE            "/etc/hosts_history"
+#define DEFAULT_HISTORY_AGEOUT          604800		/* 7 days in seconds */
+#define DEFAULT_HISTORY_MAX_NUM         512
+#define DEFAULT_HISTORY_MAX_SIZE        0x100000	/* 1Mb */
+#define DEFAULT_LAN_IFNAME              "br-lan"
+
+struct hostmngr_config {
+	const char *objname;
+	bool enabled;
+	bool history;			/* keep history */
+	bool stats;			/* gather stats */
+	bool update_config;
+	int num_ifnames;
+	char *ifnamelist;
+
+	const char *history_filename;
+	uint32_t history_ageout;	/* ageout history entry in seconds */
+	uint32_t history_maxnum;	/* max number of history entries */
+	uint32_t history_maxsize;	/* max size of history entries (k/m) */
+};
+
+
 struct local_interface {
 	char ifname[16];
 	int ifindex;
@@ -216,7 +238,7 @@ struct topology_datamodel {
 #define OBJECT_INVALID	((uint32_t)-1)
 
 struct topologyd_private {
-	//struct topology_config cfg;
+	struct hostmngr_config cfg;
 	atimer_t hbtimer;
 	atimer_t topotimer;
 	atimer_t refreshtimer;
