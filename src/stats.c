@@ -137,8 +137,7 @@ struct neigh_flow_entry *neigh_flow_lookup(void *nfq,
 					   struct ip_address *dip,
 					   uint16_t sport,
 					   uint16_t dport,
-					   uint32_t l4proto
-					   )
+					   uint32_t l4proto)
 {
 	struct neigh_flow_table *ft = (struct neigh_flow_table *)nfq;
 	struct neigh_flow_entry *e = NULL;
@@ -151,8 +150,12 @@ struct neigh_flow_entry *neigh_flow_lookup(void *nfq,
 		key = ip6flow_hash(sip, sport, dip, dport, l4proto);
 
 	hlist_for_each_entry(e, &ft->table[key], hlist) {
-		if (ipaddr_equal(&e->sip, sip) && ipaddr_equal(&e->dip, dip)) /* TODO: ports*/
+		if (ipaddr_equal(&e->sip, sip) && ipaddr_equal(&e->dip, dip)
+		    && e->sport == sport && e->dport == dport
+		    && e->l4proto == l4proto) {
+
 			return e;
+		}
 	}
 
 	return NULL;
@@ -199,8 +202,7 @@ struct neigh_flow_entry *neigh_flow_lookup2(void *nfq,
 					   struct ip_address *dip,
 					   uint16_t sport,
 					   uint16_t dport,
-					   uint32_t l4proto
-					   )
+					   uint32_t l4proto)
 {
 	struct neigh_flow_table *ft = (struct neigh_flow_table *)nfq;
 	struct neigh_flow_entry *e = NULL;
@@ -215,8 +217,12 @@ struct neigh_flow_entry *neigh_flow_lookup2(void *nfq,
 		key = ip6flow_hash(sip, sport, dip, dport, l4proto);
 
 	hlist_for_each_entry(e, &ft->table[key], hlist) {
-		if (ipaddr_equal(&e->sip, sip) && ipaddr_equal(&e->dip, dip))
+		if (ipaddr_equal(&e->sip, sip) && ipaddr_equal(&e->dip, dip)
+		    && e->sport == sport && e->dport == dport
+		    && e->l4proto == l4proto) {
+
 			return e;
+		}
 	}
 
 	/* entry not found; create one */
