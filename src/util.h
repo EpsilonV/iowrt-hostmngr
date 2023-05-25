@@ -58,4 +58,8 @@ do {									\
 } while (0)
 #endif
 
+
+#define foreach_token(t, tokens, delim)	\
+	for (tokens && (t = strtok(tokens, delim)); t; tokens && (t = strtok(NULL, delim)))
+
 #endif /* UTIL_H */
