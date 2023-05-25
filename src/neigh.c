@@ -125,6 +125,7 @@ struct neigh_history_entry *neigh_history_entry_create(void *priv,
 	if (hostname && hostname[0] != '\0')
 		strncpy(e->hostname, hostname, 255);
 
+	time(&e->createtime);
 	time(&e->lastseen);
 	e->timeout = timeout;
 	e->priv = priv;
@@ -166,7 +167,7 @@ int neigh_history_enqueue(void *priv, uint8_t *macaddr, const char *hostname,
 		return 0;
 	}
 
-	dbg("history entry " MACFMT " lookup failed!\n", MAC2STR(macaddr));
+	dbg("No history of " MACFMT " found! Add new..\n", MAC2STR(macaddr));
 
 	e = neigh_history_entry_create(priv, macaddr, hostname, type, timeout);
 	if (e) {
@@ -446,7 +447,7 @@ int neigh_update_ip_entry_stats(void *priv, struct ip_address *ip, struct neigh_
 	hlist_for_each_entry(e, &p->nftable.iptable[key], iphlist) {
 		if (ipaddr_equal(&e->ip, ip)) {
 			n->num_tcp = e->num_tcp;
-			n->num_udp = e->num_tcp;
+			n->num_udp = e->num_udp;
 			n->ws.ul_packets = e->ws.ul_packets;
 			n->ws.ul_bytes = e->ws.ul_bytes;
 			n->ws.dl_packets = e->ws.dl_packets;
@@ -811,7 +812,7 @@ int neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state, const char *ifname
 			}
 		}
 
-#if 0
+#if 1
 		/* add/update history entry for this neigh */
 		neigh_history_enqueue(priv, e->macaddr, e->hostname, e->type,
 				      &e->ws,

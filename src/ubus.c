@@ -475,6 +475,9 @@ int topologyd_ubus_show_history(struct ubus_context *ctx, struct ubus_object *ob
 
 		hlist_for_each_entry(e, &q->history[i], hlist) {
 			void *wt;
+			struct tm *t;
+			char tbuf[64] = {0};
+			char tbuf2[64] = {0};
 
 			aa = blobmsg_open_table(&bb, "");
 
@@ -482,6 +485,15 @@ int topologyd_ubus_show_history(struct ubus_context *ctx, struct ubus_object *ob
 			hwaddr_ntoa(e->macaddr, macstr);
 			blobmsg_add_string(&bb, "macaddress", macstr);
 			blobmsg_add_string(&bb, "hostname", e->hostname);
+
+			t = localtime(&e->createtime);
+			strftime(tbuf, sizeof(tbuf), "%Y-%m-%dT%H:%M:%S", t);
+			blobmsg_add_string(&bb, "first_seen", tbuf);
+
+			t = localtime(&e->lastseen);
+			strftime(tbuf2, sizeof(tbuf2), "%Y-%m-%dT%H:%M:%S", t);
+			blobmsg_add_string(&bb, "last_seen", tbuf2);
+
 			blobmsg_add_u8(&bb, "iswifi", e->type == NEIGH_TYPE_WIFI ? true : false);
 
 			wt = blobmsg_open_table(&bb, "wan_stats");

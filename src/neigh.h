@@ -85,6 +85,7 @@ struct neigh_entry {
 #define NEIGH_HISTORY_AGEOUT_DEFAULT		604800	/* 7 days in secs */
 
 struct neigh_history_entry {
+	time_t createtime;
 	time_t lastseen;
 	uint8_t macaddr[6];
 	char hostname[256];
