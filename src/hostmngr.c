@@ -599,7 +599,6 @@ int topologyd_init(void **priv, void *opts)
 	}
 	ubus_add_uloop(p->bus);
 
-#if 0
 	hostmngr_config_defaults(&p->cfg);
 	ret = hostmngr_reconfig(&p->cfg, uopts->confpath, uopts->conffile);
 	if (ret) {
@@ -607,7 +606,6 @@ int topologyd_init(void **priv, void *opts)
 		goto out_err;
 	}
 	hostmngr_dump_config(&p->cfg);
-#endif
 
 	ret = topologyd_init_private(p, opts);
 	if (ret)

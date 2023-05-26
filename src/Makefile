@@ -13,6 +13,7 @@ OBJS =  lookup3_hash.o \
 	util.o \
 	debug.o \
 	timer.o \
+	config.o \
 	neigh.o \
 	node.o \
 	netlink.o \

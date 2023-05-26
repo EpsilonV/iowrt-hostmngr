@@ -158,13 +158,20 @@ struct hostmngr_config {
 	bool stats;			/* gather stats */
 	bool update_config;
 	int num_ifnames;
+	size_t ifnamelistlen;
 	char *ifnamelist;
-
-	const char *history_filename;
+#define FILE_PATH_MAX	512
+	char history_file[FILE_PATH_MAX];
 	uint32_t history_ageout;	/* ageout history entry in seconds */
 	uint32_t history_maxnum;	/* max number of history entries */
 	uint32_t history_maxsize;	/* max size of history entries (k/m) */
 };
+
+int hostmngr_config_defaults(struct hostmngr_config *cfg);
+int hostmngr_dump_config(struct hostmngr_config *cfg);
+int hostmngr_reconfig(struct hostmngr_config *cfg, const char *path, const char *file);
+void hostmngr_config_free(struct hostmngr_config *cfg);
+int hostmngr_config_add_zone(struct hostmngr_config *cfg, const char *ifname);
 
 
 struct local_interface {
