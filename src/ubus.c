@@ -490,9 +490,13 @@ int topologyd_ubus_show_history(struct ubus_context *ctx, struct ubus_object *ob
 			strftime(tbuf, sizeof(tbuf), "%Y-%m-%dT%H:%M:%S", t);
 			blobmsg_add_string(&bb, "first_seen", tbuf);
 
-			t = localtime(&e->lastseen);
-			strftime(tbuf2, sizeof(tbuf2), "%Y-%m-%dT%H:%M:%S", t);
-			blobmsg_add_string(&bb, "last_seen", tbuf2);
+			if (e->alive) {
+				blobmsg_add_u8(&bb, "alive", true);
+			} else {
+				t = localtime(&e->lastseen);
+				strftime(tbuf2, sizeof(tbuf2), "%Y-%m-%dT%H:%M:%S", t);
+				blobmsg_add_string(&bb, "last_seen", tbuf2);
+			}
 
 			blobmsg_add_u8(&bb, "iswifi", e->type == NEIGH_TYPE_WIFI ? true : false);
 

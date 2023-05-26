@@ -184,9 +184,9 @@ void neigh_flow_delete(void *nfq, struct ip_address *sip, struct ip_address *dip
 			hlist_del(&e->hlist, &ft->table[key]);
 			ft->num--;
 			if (ipneigh && e->ipneigh == ipneigh) {
-				if (l4proto == IPPROTO_TCP)
+				if (l4proto == IPPROTO_TCP && e->ipneigh->num_tcp > 0)
 					e->ipneigh->num_tcp--;
-				else if (l4proto == IPPROTO_UDP)
+				else if (l4proto == IPPROTO_UDP && e->ipneigh->num_udp > 0)
 					e->ipneigh->num_udp--;
 
 				e->ipneigh = NULL;
@@ -461,13 +461,16 @@ static int nfct_cb(enum nf_conntrack_msg_type type, struct nf_conntrack *ct,
 
 	if (cnto.bytes > 0 || cntr.bytes > 0) {
 		if (e->ipneigh) {
-			if (cnto.bytes > 0) {
-				e->ipneigh->ws.ul_packets += cnto.packets;
-				e->ipneigh->ws.ul_bytes += cnto.bytes;
-			}
-			if (cntr.bytes > 0) {
-				e->ipneigh->ws.dl_packets += cntr.packets;
-				e->ipneigh->ws.dl_bytes += cntr.bytes;
+			if (e->ipneigh->neigh) {
+				//dbg("[1] Neigh present now\n");
+				if (cnto.bytes > 0) {
+					e->ipneigh->ws.ul_packets += cnto.packets;
+					e->ipneigh->ws.ul_bytes += cnto.bytes;
+				}
+				if (cntr.bytes > 0) {
+					e->ipneigh->ws.dl_packets += cntr.packets;
+					e->ipneigh->ws.dl_bytes += cntr.bytes;
+				}
 			}
 
 			if (type == NFCT_T_DESTROY) {
@@ -493,19 +496,23 @@ static int nfct_cb(enum nf_conntrack_msg_type type, struct nf_conntrack *ct,
 
 					e->ipneigh = n;
 					memcpy(e->macaddr, n->macaddr, 6);
-					/*
-					inet_ntop(e->sip.family, &e->sip.addr, sipbuf, sizeof(sipbuf));
-					dbg("Link flow entry %s to ----> neigh " MACFMT"\n",
-					    sipbuf, MAC2STR(n->macaddr));
-					*/
 
-					if (cnto.bytes > 0) {
-						e->ipneigh->ws.ul_packets += cnto.packets;
-						e->ipneigh->ws.ul_bytes += cnto.bytes;
-					}
-					if (cntr.bytes > 0) {
-						e->ipneigh->ws.dl_packets += cntr.packets;
-						e->ipneigh->ws.dl_bytes += cntr.bytes;
+					if (e->ipneigh->neigh) {
+						dbg("[2] Neigh present now\n");
+						/*
+						inet_ntop(e->sip.family, &e->sip.addr, sipbuf, sizeof(sipbuf));
+						dbg("Link flow entry %s to ----> neigh " MACFMT"\n",
+						    sipbuf, MAC2STR(n->macaddr));
+						*/
+
+						if (cnto.bytes > 0) {
+							e->ipneigh->ws.ul_packets += cnto.packets;
+							e->ipneigh->ws.ul_bytes += cnto.bytes;
+						}
+						if (cntr.bytes > 0) {
+							e->ipneigh->ws.dl_packets += cntr.packets;
+							e->ipneigh->ws.dl_bytes += cntr.bytes;
+						}
 					}
 					break;
 				}

@@ -87,6 +87,7 @@ struct neigh_entry {
 struct neigh_history_entry {
 	time_t createtime;
 	time_t lastseen;
+	bool alive;
 	uint8_t macaddr[6];
 	char hostname[256];
 	enum neigh_type type;
@@ -169,6 +170,8 @@ int neigh_enqueue(void *q, uint8_t *macaddr, uint16_t state, const char *ifname,
 
 int neigh_update_ip_entry_stats(void *priv, struct ip_address *ip,
 				struct neigh_entry *n);
+
+int neigh_flush_ip_entry_stats(void *priv, struct ip_address *ip);
 
 void neigh_unlink_flowtable(void *priv, struct ip_address *ip4);
 

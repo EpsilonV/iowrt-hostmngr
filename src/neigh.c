@@ -140,7 +140,7 @@ struct neigh_history_entry *neigh_history_entry_create(void *priv,
 
 int neigh_history_enqueue(void *priv, uint8_t *macaddr, const char *hostname,
 			  enum neigh_type type, struct neigh_wanstats *ws,
-			  uint32_t timeout)
+			  uint32_t timeout, bool alive)
 {
 	struct topologyd_private *p = (struct topologyd_private *)priv;
 	struct neigh_history_entry *e = NULL;
@@ -150,6 +150,7 @@ int neigh_history_enqueue(void *priv, uint8_t *macaddr, const char *hostname,
 	if (e) {
 		e->timeout = timeout;
 		timer_set(&e->delete_timer, e->timeout);
+		e->alive = alive;
 
 		/* set neigh type iff wifi type determined */
 		if (type == NEIGH_TYPE_WIFI)
@@ -159,6 +160,9 @@ int neigh_history_enqueue(void *priv, uint8_t *macaddr, const char *hostname,
 			strncpy(e->hostname, hostname, 255);
 
 		if (ws) {
+			dbg("Update history stats: +ul-pkts = %llu, +dl-pkts = %llu\n",
+			    ws->ul_packets, ws->dl_packets);
+
 			e->ws.ul_packets += ws->ul_packets;
 			e->ws.ul_bytes += ws->ul_bytes;
 			e->ws.dl_packets += ws->dl_packets;
@@ -173,6 +177,7 @@ int neigh_history_enqueue(void *priv, uint8_t *macaddr, const char *hostname,
 	if (e) {
 		int idx = neigh_hash(macaddr);
 
+		e->alive = alive;
 		hlist_add_head(&e->hlist, &p->neigh_q.history[idx]);
 		p->neigh_q.num_history++;
 		if (ws) {
@@ -271,7 +276,10 @@ static void neigh_entry_delete(struct neigh_entry *e)
 	if (e) {
 		neigh_history_enqueue(e->priv, e->macaddr, e->hostname,
 				      e->type, &e->ws,
-				      NEIGH_HISTORY_AGEOUT_DEFAULT * 1000);
+				      NEIGH_HISTORY_AGEOUT_DEFAULT * 1000,
+				      false);
+
+		neigh_flush_ip_entry_stats(e->priv, &e->ipv4);
 
 		dbg("Removing entry " MACFMT"\n", MAC2STR(e->macaddr));
 		timer_del(&e->probing_timer);
@@ -459,6 +467,29 @@ int neigh_update_ip_entry_stats(void *priv, struct ip_address *ip, struct neigh_
 	return -1;
 }
 
+int neigh_flush_ip_entry_stats(void *priv, struct ip_address *ip)
+{
+	struct topologyd_private *p = (struct topologyd_private *)priv;
+	struct neigh_ip_entry *e = NULL;
+	uint32_t key;
+
+	if (!priv || !ip)
+		return -1;
+
+	key = ipaddr_hash(ip);
+	hlist_for_each_entry(e, &p->nftable.iptable[key], iphlist) {
+		if (ipaddr_equal(&e->ip, ip)) {
+			dbg("Flushing flow stats for neigh\n");
+			e->num_tcp = 0;
+			e->num_udp = 0;
+			memset(&e->ws, 0, sizeof(struct neigh_wanstats));
+			return 0;
+		}
+	}
+
+	return -1;
+}
+
 struct neigh_entry *neigh_queue_print(void *nq)
 {
 	struct neigh_queue *q = (struct neigh_queue *)nq;
@@ -541,9 +572,18 @@ void neigh_set_unreachable(void *nq, const char *ifname, int val)
 
 		hlist_for_each_entry(e, &q->table[idx], hlist) {
 			if (!strncmp(e->ifname, ifname, sizeof(e->ifname))) {
+				struct neigh_history_entry *he = NULL;
+
 				e->unreachable = val;
 				dbg(MACFMT " marking it %sreachable\n",
 				    MAC2STR(e->macaddr), val ? "un" : "");
+
+				he = neigh_history_lookup(nq, e->macaddr);
+				if (he) {
+					dbg("Update history last-seen time\n");
+					time(&he->lastseen);
+					he->alive = false;
+				}
 			}
 		}
 	}
@@ -812,12 +852,11 @@ int neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state, const char *ifname
 			}
 		}
 
-#if 1
 		/* add/update history entry for this neigh */
 		neigh_history_enqueue(priv, e->macaddr, e->hostname, e->type,
 				      &e->ws,
-				      NEIGH_HISTORY_AGEOUT_DEFAULT * 1000);
-#endif
+				      NEIGH_HISTORY_AGEOUT_DEFAULT * 1000,
+				      true);
 
 		return 1;   /* entry gets added */
 	}
