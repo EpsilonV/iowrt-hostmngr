@@ -145,7 +145,7 @@ struct node_interface {
 	bool invalid;
 };
 
-#define DEFAULT_HISTORY_FILE            "/etc/hosts_history"
+#define DEFAULT_HISTORY_FILE            "/etc/hosts_history.json"
 #define DEFAULT_HISTORY_AGEOUT          604800		/* 7 days in seconds */
 #define DEFAULT_HISTORY_MAX_NUM         512
 #define DEFAULT_HISTORY_MAX_SIZE        0x100000	/* 1Mb */
@@ -311,5 +311,12 @@ struct node *lookup_node(struct topologyd_private *priv, struct list_head *list,
 
 int nfct_get_entries_nolo(struct topologyd_private *priv);
 
+
+int neigh_history_enqueue(void *priv, uint8_t *macaddr, const char *hostname,
+			  enum neigh_type type, struct neigh_wanstats *ws,
+			  uint32_t timeout, bool alive);
+
+int neigh_history_load_from_json_file(void *priv, const char *file);
+int neigh_history_store_to_json_file(void *priv, const char *file);
 
 #endif /* TOPOLOGY_H */

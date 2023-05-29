@@ -458,6 +458,7 @@ int topologyd_ubus_show_history(struct ubus_context *ctx, struct ubus_object *ob
 {
 	struct topologyd_private *p = container_of(obj, struct topologyd_private, obj);
 	struct neigh_queue *q = &p->neigh_q;
+	time_t now = time(NULL);
 	struct blob_buf bb;
 	void *a, *aa;
 	int i;
@@ -465,7 +466,7 @@ int topologyd_ubus_show_history(struct ubus_context *ctx, struct ubus_object *ob
 	memset(&bb, 0, sizeof(bb));
 	blob_buf_init(&bb, 0);
 
-	a = blobmsg_open_array(&bb, "neigh_history_table");
+	a = blobmsg_open_array(&bb, "history");
 	for (i = 0; i < NEIGH_ENTRIES_MAX; i++) {
 		struct neigh_history_entry *e = NULL;
 		char macstr[18] = {0};
@@ -490,14 +491,11 @@ int topologyd_ubus_show_history(struct ubus_context *ctx, struct ubus_object *ob
 			strftime(tbuf, sizeof(tbuf), "%Y-%m-%dT%H:%M:%S", t);
 			blobmsg_add_string(&bb, "first_seen", tbuf);
 
-			if (e->alive) {
-				blobmsg_add_u8(&bb, "alive", true);
-			} else {
-				t = localtime(&e->lastseen);
-				strftime(tbuf2, sizeof(tbuf2), "%Y-%m-%dT%H:%M:%S", t);
-				blobmsg_add_string(&bb, "last_seen", tbuf2);
-			}
+			t = e->alive ? localtime(&now) : localtime(&e->lastseen);
+			strftime(tbuf2, sizeof(tbuf2), "%Y-%m-%dT%H:%M:%S", t);
+			blobmsg_add_string(&bb, "last_seen", tbuf2);
 
+			blobmsg_add_u8(&bb, "alive", e->alive ? true : false);
 			blobmsg_add_u8(&bb, "iswifi", e->type == NEIGH_TYPE_WIFI ? true : false);
 
 			wt = blobmsg_open_table(&bb, "wan_stats");
@@ -758,19 +756,28 @@ static void topologyd_wifi_sta_event_handler(struct topologyd_private *p,
 
 		if (add) {
 			int ret;
+			struct neigh_entry *new = NULL;
 
 			dbg("%s: neigh_enqueue " MACFMT " (priv = %p) >>>\n",
 			    __func__, MAC2STR(macaddr), p);
-			ret = neigh_enqueue(&p->neigh_q, macaddr,
+			new = neigh_enqueue(&p->neigh_q, macaddr,
 				      NEIGH_STATE_REACHABLE,
 				      ifname,
 				      NEIGH_TYPE_WIFI,
 				      NULL,
 				      NEIGH_AGEOUT_DEFAULT,
 				      NULL);
-			if (ret > 0) {
+			if (new) {
 				/* new wifi neigh added */
-				ret = topology_get_neigh_hostname(&p->neigh_q, macaddr);
+				topology_get_neigh_hostname(&p->neigh_q, macaddr);
+
+				/* add/update history entry for this neigh */
+				neigh_history_enqueue(p, new->macaddr,
+						      new->hostname,
+						      new->type,
+						      &new->ws,
+						      NEIGH_HISTORY_AGEOUT_DEFAULT * 1000,
+						      true);
 			}
 		} else if (del) {
 			dbg("%s: neigh_dequeue " MACFMT " (priv = %p) >>>\n",

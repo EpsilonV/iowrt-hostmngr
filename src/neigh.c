@@ -138,6 +138,18 @@ struct neigh_history_entry *neigh_history_entry_create(void *priv,
 	return e;
 }
 
+int neigh_history_entry_update_lastseen(void *priv, uint8_t *macaddr)
+{
+	struct topologyd_private *p = (struct topologyd_private *)priv;
+	struct neigh_history_entry *e = NULL;
+
+	e = neigh_history_lookup(&p->neigh_q, macaddr);
+	if (e)
+		time(&e->lastseen);
+
+	return 0;
+}
+
 int neigh_history_enqueue(void *priv, uint8_t *macaddr, const char *hostname,
 			  enum neigh_type type, struct neigh_wanstats *ws,
 			  uint32_t timeout, bool alive)
@@ -274,10 +286,13 @@ struct neigh_entry *neigh_entry_create(void *priv, uint8_t *macaddr, uint16_t st
 static void neigh_entry_delete(struct neigh_entry *e)
 {
 	if (e) {
+		//TODO: neigh_history_entry_update
+		dbg("Update history for " MACFMT" before delete\n", MAC2STR(e->macaddr));
+		neigh_history_entry_update_lastseen(e->priv, e->macaddr);
 		neigh_history_enqueue(e->priv, e->macaddr, e->hostname,
 				      e->type, &e->ws,
 				      NEIGH_HISTORY_AGEOUT_DEFAULT * 1000,
-				      false);
+				      e->unreachable ? false : true);
 
 		neigh_flush_ip_entry_stats(e->priv, &e->ipv4);
 
@@ -692,9 +707,10 @@ int neigh_is_wifi_type(void *priv, uint8_t *macaddr)
 	return 0;
 }
 
-int neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state, const char *ifname,
-		  enum neigh_type type, struct ip_address *ip, uint32_t timeout,
-		  void *cookie)
+struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
+				  const char *ifname, enum neigh_type type,
+				  struct ip_address *ip, uint32_t timeout,
+				  void *cookie)
 {
 	struct neigh_queue *q = (struct neigh_queue *)nq;
 	struct topologyd_private *priv;
@@ -792,12 +808,12 @@ int neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state, const char *ifname
 				      NEIGH_HISTORY_AGEOUT_DEFAULT * 1000);
 #endif
 
-		return 0;
+		return NULL;
 	}
 
 	/* skip creation of neigh entry for non-ipv4 entry change */
 	if (ip && ip->family != AF_INET)
-		return 0;
+		return NULL;
 
 
 	e = neigh_entry_create(priv, macaddr, state, ifname, type, timeout, cookie);
@@ -852,16 +868,10 @@ int neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state, const char *ifname
 			}
 		}
 
-		/* add/update history entry for this neigh */
-		neigh_history_enqueue(priv, e->macaddr, e->hostname, e->type,
-				      &e->ws,
-				      NEIGH_HISTORY_AGEOUT_DEFAULT * 1000,
-				      true);
-
-		return 1;   /* entry gets added */
+		return e;
 	}
 
-	return -1;
+	return NULL;
 }
 
 void neigh_unlink_flowtable(void *priv, struct ip_address *ip4)

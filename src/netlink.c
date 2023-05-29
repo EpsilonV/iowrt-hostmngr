@@ -182,6 +182,7 @@ static int topologyd_handle_neigh_tbl_change(struct topologyd_private *priv, boo
 {
 	int ret;
 	struct neigh_history_entry *eh;
+	struct neigh_entry *new = NULL;
 
 
 	if (hwaddr_is_zero(macaddr))
@@ -203,12 +204,18 @@ static int topologyd_handle_neigh_tbl_change(struct topologyd_private *priv, boo
 		}
 	}
 
-	ret = neigh_enqueue(&priv->neigh_q, macaddr, state, ifname,
+	new = neigh_enqueue(&priv->neigh_q, macaddr, state, ifname,
 			    NEIGH_TYPE_UNKNOWN, ip, NEIGH_AGEOUT_DEFAULT, NULL);
 
-	if (ret > 0) {
+	if (new) {
 		/* new neigh added */
 		ret = topology_get_neigh_hostname(&priv->neigh_q, macaddr);
+
+		/* add/update history entry for this neigh */
+		neigh_history_enqueue(priv, new->macaddr, new->hostname,
+				      new->type, &new->ws,
+				      NEIGH_HISTORY_AGEOUT_DEFAULT * 1000,
+				      true);
 	}
 
 	/* update bridge port_nos on which the hosts are last seen */
@@ -585,6 +592,7 @@ int topologyd_get_known_neighbors(struct topologyd_private *priv, char *ifname)
 			uint8_t hwaddr[6] = {0};
 			uint16_t state;
 			enum neigh_type type = NEIGH_TYPE_UNKNOWN;
+			struct neigh_entry *new = NULL;
 
 			nl_object_get((struct nl_object *)neigh);
 
@@ -621,12 +629,18 @@ int topologyd_get_known_neighbors(struct topologyd_private *priv, char *ifname)
 			if (neigh_is_wifi_type(priv, hwaddr))
 				type = NEIGH_TYPE_WIFI;
 
-			ret = neigh_enqueue(&priv->neigh_q, hwaddr, state,
+			new = neigh_enqueue(&priv->neigh_q, hwaddr, state,
 					    ifname, type, &ip,
 					    NEIGH_AGEOUT_DEFAULT, NULL);
-			if (ret > 0) {
+			if (new) {
 				/* new neigh added */
 				ret = topology_get_neigh_hostname(&priv->neigh_q, hwaddr);  //TODO: cond
+
+				/* add/update history entry for this neigh */
+				neigh_history_enqueue(priv, new->macaddr, new->hostname,
+						      new->type, &new->ws,
+						      NEIGH_HISTORY_AGEOUT_DEFAULT * 1000,
+						      true);
 			}
 
 			nl_object_put((struct nl_object *)neigh);
