@@ -15,6 +15,7 @@ OBJS =  lookup3_hash.o \
 	timer.o \
 	config.o \
 	neigh.o \
+	history.o \
 	node.o \
 	netlink.o \
 	stats.o \

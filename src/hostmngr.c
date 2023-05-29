@@ -557,6 +557,9 @@ int topologyd_init_private(struct topologyd_private *priv, void *useropts)
 
 	neigh_queue_init(&priv->neigh_q);
 
+	if (priv->cfg.history)
+		neigh_history_load_from_json_file(priv, priv->cfg.history_file);
+
 	topology_get_interface_neighbors(priv);
 	topology_get_neighbors_hostname(priv);
 
@@ -569,8 +572,14 @@ int topologyd_init_private(struct topologyd_private *priv, void *useropts)
 
 void topologyd_exit_private(struct topologyd_private *priv)
 {
-	neigh_history_free(&priv->neigh_q);
+
 	neigh_queue_free(&priv->neigh_q);
+
+	if (priv->cfg.history)
+		neigh_history_store_to_json_file(priv, priv->cfg.history_file);
+
+	neigh_history_free(&priv->neigh_q);
+
 	return;
 }
 
