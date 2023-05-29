@@ -65,7 +65,7 @@ int neigh_history_store_to_json_file(void *priv, const char *file)
 	int i;
 
 
-	fprintf(stderr, "%s: Num history = %d\n", __func__, q->num_history);
+	dbg("%s: Num history = %u\n", __func__, q->num_history);
 	jo = json_object_new_object();
 	jarray = json_object_new_array_ext(q->num_history);
 	if (!jarray)

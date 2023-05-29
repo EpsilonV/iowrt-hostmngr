@@ -755,7 +755,6 @@ static void topologyd_wifi_sta_event_handler(struct topologyd_private *p,
 			return;
 
 		if (add) {
-			int ret;
 			struct neigh_entry *new = NULL;
 
 			dbg("%s: neigh_enqueue " MACFMT " (priv = %p) >>>\n",
