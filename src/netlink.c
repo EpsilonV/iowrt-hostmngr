@@ -180,7 +180,6 @@ static int topologyd_handle_neigh_tbl_change(struct topologyd_private *priv, boo
 					 struct ip_address *ip,
 					 uint16_t state)
 {
-	int ret;
 	struct neigh_history_entry *eh;
 	struct neigh_entry *new = NULL;
 
@@ -209,7 +208,7 @@ static int topologyd_handle_neigh_tbl_change(struct topologyd_private *priv, boo
 
 	if (new) {
 		/* new neigh added */
-		ret = topology_get_neigh_hostname(&priv->neigh_q, macaddr);
+		topology_get_neigh_hostname(&priv->neigh_q, macaddr);
 
 		/* add/update history entry for this neigh */
 		neigh_history_enqueue(priv, new->macaddr, new->hostname,
