@@ -770,11 +770,8 @@ static void topologyd_wifi_sta_event_handler(struct topologyd_private *p,
 				/* new wifi neigh added */
 				topology_get_neigh_hostname(&p->neigh_q, macaddr);
 
-				/* add/update history entry for this neigh */
-				neigh_history_enqueue(p, new->macaddr,
-						      new->hostname,
-						      new->type,
-						      &new->ws,
+				/* add/update history cache for this neigh */
+				neigh_history_enqueue(p, new,
 						      NEIGH_HISTORY_AGEOUT_DEFAULT);
 			}
 		} else if (del) {

@@ -72,7 +72,7 @@ struct neigh_entry {
 	int unreachable;		/* mark entry nonreachable */
 	int delete_pending;
 	atimer_t delete_timer;
-	uint32_t ageing_time;    /* in msecs */
+	uint32_t ageing_time;           /* in msecs */
 	struct timeval ageing_tmo;
 	int probe_cnt;
 

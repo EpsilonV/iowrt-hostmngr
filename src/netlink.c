@@ -210,10 +210,8 @@ static int topologyd_handle_neigh_tbl_change(struct topologyd_private *priv, boo
 		/* new neigh added */
 		topology_get_neigh_hostname(&priv->neigh_q, macaddr);
 
-		/* add/update history entry for this neigh */
-		neigh_history_enqueue(priv, new->macaddr, new->hostname,
-				      new->type, &new->ws,
-				      NEIGH_HISTORY_AGEOUT_DEFAULT);
+		/* add/update history cache for this neigh */
+		neigh_history_enqueue(priv, new, NEIGH_HISTORY_AGEOUT_DEFAULT);
 	}
 
 	/* update bridge port_nos on which the hosts are last seen */
@@ -634,10 +632,8 @@ int topologyd_get_known_neighbors(struct topologyd_private *priv, char *ifname)
 				/* new neigh added */
 				ret = topology_get_neigh_hostname(&priv->neigh_q, hwaddr);  //TODO: cond
 
-				/* add/update history entry for this neigh */
-				neigh_history_enqueue(priv, new->macaddr, new->hostname,
-						      new->type, &new->ws,
-						      NEIGH_HISTORY_AGEOUT_DEFAULT);
+				/* add/update history cache for this neigh */
+				neigh_history_enqueue(priv, new, NEIGH_HISTORY_AGEOUT_DEFAULT);
 			}
 
 			nl_object_put((struct nl_object *)neigh);

@@ -163,58 +163,53 @@ int neigh_history_entry_update_lastseen(void *priv, uint8_t *macaddr)
 }
 #endif
 
-int neigh_history_enqueue(void *priv, uint8_t *macaddr, const char *hostname,
-			  enum neigh_type type, struct neigh_wanstats *ws,
-			  uint32_t timeout)
+int neigh_history_enqueue(void *priv, struct neigh_entry *n, uint32_t timeout)
 {
 	struct topologyd_private *p = (struct topologyd_private *)priv;
-	struct neigh_history_entry *e = NULL;
+	struct neigh_history_entry *he = NULL;
 
 
-	e = neigh_history_lookup(&p->neigh_q, macaddr);
-	if (e) {
+	he = neigh_history_lookup(&p->neigh_q, n->macaddr);
+	if (he) {
 		/* stop ageing history as neigh is live */
-		e->timeout = timeout;
-		timer_del(&e->delete_timer);
-		e->alive = true;
+		he->timeout = timeout;
+		timer_del(&he->delete_timer);
+		he->alive = true;
 
 		/* set neigh type iff wifi type determined */
-		if (type == NEIGH_TYPE_WIFI)
-			e->type = type;
+		if (n->type == NEIGH_TYPE_WIFI)
+			he->type = n->type;
 
-		if (hostname && hostname[0] != '\0')
-			strncpy(e->hostname, hostname, 255);
+		if (n->hostname && n->hostname[0] != '\0')
+			strncpy(he->hostname, n->hostname, 255);
 
-		if (ws) {
-			dbg("Update history stats: +ul-pkts = %llu, +dl-pkts = %llu\n",
-			    ws->ul_packets, ws->dl_packets);
+		dbg("Update history stats: +ul-pkts = %llu, +dl-pkts = %llu\n",
+		    n->ws.ul_packets, n->ws.dl_packets);
 
-			e->ws.ul_packets += ws->ul_packets;
-			e->ws.ul_bytes += ws->ul_bytes;
-			e->ws.dl_packets += ws->dl_packets;
-			e->ws.dl_bytes += ws->dl_bytes;
-		}
+		he->ws.ul_packets += n->ws.ul_packets;
+		he->ws.ul_bytes += n->ws.ul_bytes;
+		he->ws.dl_packets += n->ws.dl_packets;
+		he->ws.dl_bytes += n->ws.dl_bytes;
 		return 0;
 	}
 
-	dbg("No history for " MACFMT " found! Add new..\n", MAC2STR(macaddr));
+	dbg("No history cache for " MACFMT " found! Add new..\n", MAC2STR(n->macaddr));
 
-	e = neigh_history_entry_create(priv, macaddr, hostname, type, 0, 0, timeout);
-	if (e) {
-		int idx = neigh_hash(macaddr);
+	he = neigh_history_entry_create(priv, n->macaddr, n->hostname, n->type,
+					0, 0, timeout);
+	if (he) {
+		int idx = neigh_hash(n->macaddr);
 
 		/* stop ageing history as neigh is live */
-		e->timeout = timeout;
-		timer_del(&e->delete_timer);
-		e->alive = true;
-		if (ws) {
-			e->ws.ul_packets = ws->ul_packets;
-			e->ws.ul_bytes = ws->ul_bytes;
-			e->ws.dl_packets = ws->dl_packets;
-			e->ws.dl_bytes = ws->dl_bytes;
-		}
+		he->timeout = timeout;
+		timer_del(&he->delete_timer);
+		he->alive = true;
+		he->ws.ul_packets = n->ws.ul_packets;
+		he->ws.ul_bytes = n->ws.ul_bytes;
+		he->ws.dl_packets = n->ws.dl_packets;
+		he->ws.dl_bytes = n->ws.dl_bytes;
 
-		hlist_add_head(&e->hlist, &p->neigh_q.history[idx]);
+		hlist_add_head(&he->hlist, &p->neigh_q.history[idx]);
 		p->neigh_q.num_history++;
 		return 1;
 	}
@@ -869,11 +864,8 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 
 #if 0
 		/* add/update history entry for this neigh */
-		neigh_history_enqueue(priv, e->macaddr, e->hostname, e->type,
-				      &e->ws,
-				      NEIGH_HISTORY_AGEOUT_DEFAULT);
+		neigh_history_enqueue(priv, e, NEIGH_HISTORY_AGEOUT_DEFAULT);
 #endif
-
 		return NULL;
 	}
 

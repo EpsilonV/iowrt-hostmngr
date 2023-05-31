@@ -313,9 +313,7 @@ int nfct_get_entries_nolo(struct topologyd_private *priv);
 
 
 int neigh_history_entry_add(void *priv, struct neigh_history_entry *he);
-int neigh_history_enqueue(void *priv, uint8_t *macaddr, const char *hostname,
-			  enum neigh_type type, struct neigh_wanstats *ws,
-			  uint32_t timeout);
+int neigh_history_enqueue(void *priv, struct neigh_entry *e, uint32_t timeout);
 
 int neigh_history_load_from_json_file(void *priv, const char *file);
 int neigh_history_store_to_json_file(void *priv, const char *file);
