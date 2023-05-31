@@ -36,7 +36,7 @@ int neigh_history_add_entry_json(struct json_object *jarray,
 		return -1;
 
 	hwaddr_ntoa(he->macaddr, macstr);
-	remtime = timer_remaining_ms(&he->delete_timer);
+	remtime = timer_remaining_ms(&he->delete_timer) / 1000;
 
 	e = json_object_new_object();
 	es = json_object_new_object();
@@ -45,7 +45,6 @@ int neigh_history_add_entry_json(struct json_object *jarray,
 	json_object_object_add(e, "first_seen", json_object_new_int(he->createtime));
 	json_object_object_add(e, "last_seen", json_object_new_int(he->lastseen));
 	json_object_object_add(e, "ageout", json_object_new_int(remtime));
-	json_object_object_add(e, "alive", json_object_new_boolean(he->alive));
 	json_object_object_add(e, "mediatype", json_object_new_int(he->type));
 	json_object_object_add(e, "wan_stats", es);
 	json_object_object_add(es, "tx_packets", json_object_new_int64(he->ws.ul_packets));
@@ -113,7 +112,7 @@ int json_get_key_value(struct json_object *jo, const char *key, void *val)
 		(*(double *)val) = json_object_get_double(o);
 		break;
 	case json_type_int:
-		(*(int *)val) = json_object_get_int(o);
+		(*(int *)val) = json_object_get_int(o);	//FIXME: (u)int64_t
 		break;
 	case json_type_string:
 		memcpy(val, json_object_get_string(o), json_object_get_string_len(o));
@@ -145,68 +144,61 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 	}
 
 	len = json_object_array_length(jarray);
-	dbg("Num history entries = %d\n", len);
+	dbg("Num history entries in '%s' = %d\n", file, len);
 
 	for (i = 0; i < len; i++) {
-		uint64_t txpkts = 0, txbytes = 0;
-		uint64_t rxpkts = 0, rxbytes = 0;
+		struct neigh_history_entry he = {0};
 		struct json_object *je, *je_ws;
-		struct neigh_wanstats ws = {0};
-		uint32_t firstseen = 0;
-		uint32_t lastseen = 0;
-		uint32_t remtime = 0;
-		char hostname[256] = {0};
 		uint8_t macaddr[6] = {0};
-		char macstr[24] = {0};
-		int mediatype = 0;
-		int alive = -1;
+		char macstr[18] = {0};
+		int createtime = 0;
+		int lastseen = 0;
+		int timeout = 0;
+		int type = 0;
 
 		je = json_object_array_get_idx(jarray, i);
-		json_get_key_value(je, "macaddress", &macstr);
-		if (!hwaddr_aton(macstr, macaddr)) {
+		json_get_key_value(je, "macaddress", macstr);
+		if (!hwaddr_aton(macstr, he.macaddr)) {
 			dbg("Invalid value in history!\n");
 			return -1;
 		}
-
-		json_get_key_value(je, "hostname", &hostname);
-		json_get_key_value(je, "first_seen", &firstseen);
+		json_get_key_value(je, "hostname", he.hostname);
+		json_get_key_value(je, "first_seen", &createtime);
 		json_get_key_value(je, "last_seen", &lastseen);
-		json_get_key_value(je, "ageout", &remtime);
-		json_get_key_value(je, "alive", &alive);
-		json_get_key_value(je, "mediatype", &mediatype);
+		json_get_key_value(je, "ageout", &timeout);
+		json_get_key_value(je, "mediatype", &type);
 		json_object_object_get_ex(je, "wan_stats", &je_ws);
-		json_get_key_value(je_ws, "tx_packets", &txpkts);
-		json_get_key_value(je_ws, "tx_bytes", &txbytes);
-		json_get_key_value(je_ws, "rx_packets", &rxpkts);
-		json_get_key_value(je_ws, "rx_bytes", &rxbytes);
-		ws.ul_packets = txpkts;
-		ws.ul_bytes = txbytes;
-		ws.dl_packets = rxpkts;
-		ws.dl_bytes = rxbytes;
+		json_get_key_value(je_ws, "tx_packets", &he.ws.ul_packets);
+		json_get_key_value(je_ws, "tx_bytes", &he.ws.ul_bytes);
+		json_get_key_value(je_ws, "rx_packets", &he.ws.dl_packets);
+		json_get_key_value(je_ws, "rx_bytes", &he.ws.dl_bytes);
 
-		dbg("macaddr = %s\n", macstr);
-		dbg("hostname = %s\n", hostname);
-		dbg("firstseen = %u\n", firstseen);
-		dbg("lastseen = %u\n", lastseen);
-		dbg("remtime = %u\n", remtime);
-		dbg("alive = %d\n", alive);
-		dbg("mediatype = %d\n", mediatype);
-		dbg("tx-packets = %" PRIu64"\n", txpkts);
-		dbg("tx-bytes = %" PRIu64"\n", txbytes);
-		dbg("rx-packets = %" PRIu64"\n", rxpkts);
-		dbg("rx-bytes = %" PRIu64"\n", rxbytes);
+		he.createtime = createtime;
+		he.lastseen = lastseen;
+		he.timeout = timeout;
+		he.type = type;
 
-		dbg("%s: Now = %jd, Entry-firstseen = %u, lastseen = %u, remtime = %u\n",
-			__func__, (intmax_t)now, firstseen, lastseen, remtime);
+		dbg("macstr = '%s' (macaddr = " MACFMT" )\n", macstr, MAC2STR(he.macaddr));
+		dbg("hostname = %s\n", he.hostname);
+		dbg("firstseen = %jd\n", (intmax_t)he.createtime);
+		dbg("lastseen = %jd\n", (intmax_t)he.lastseen);
+		dbg("remtime = %u\n", he.timeout);
+		dbg("mediatype = %d\n", he.type);
+		dbg("tx-packets = %" PRIu64"\n", he.ws.ul_packets);
+		dbg("tx-bytes = %" PRIu64"\n", he.ws.ul_bytes);
+		dbg("rx-packets = %" PRIu64"\n", he.ws.dl_packets);
+		dbg("rx-bytes = %" PRIu64"\n", he.ws.dl_bytes);
 
-		if (difftime(now, (time_t)lastseen) > remtime / 1000) {
+		dbg("%s: Now = %jd, lastseen = %jd, remtime = %u\n", __func__,
+		    (intmax_t)now, (intmax_t)he.lastseen, he.timeout);
+
+		if (difftime(now, (time_t)he.lastseen) > he.timeout) {
 			dbg("Dropping stale history entry %d\n", i);
 			continue;
 		}
 
-		dbg("Adding from history entry %d\n", i);
-		neigh_history_enqueue(priv, macaddr, hostname, mediatype, &ws,
-				      remtime, alive);
+		dbg("Adding history entry " MACFMT " from file\n", MAC2STR(he.macaddr));
+		neigh_history_entry_add(priv, &he);
 	}
 
 	return 0;

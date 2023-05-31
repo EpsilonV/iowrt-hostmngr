@@ -775,8 +775,7 @@ static void topologyd_wifi_sta_event_handler(struct topologyd_private *p,
 						      new->hostname,
 						      new->type,
 						      &new->ws,
-						      NEIGH_HISTORY_AGEOUT_DEFAULT * 1000,
-						      true);
+						      NEIGH_HISTORY_AGEOUT_DEFAULT);
 			}
 		} else if (del) {
 			dbg("%s: neigh_dequeue " MACFMT " (priv = %p) >>>\n",
