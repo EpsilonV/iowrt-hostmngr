@@ -63,6 +63,7 @@ struct neigh_entry {
 	void *cookie;
 	char hostname[256];
 	struct ip_address ipv4;		/* from dhcp-lease table or neigh cache */
+	int ipv4_type_dhcp;		/* set 1 when dhcp assigned ipv4 address */
 	unsigned long leasetime;	/* lease time() end if dhcp addresses */
 	struct list_head iplist;	/* list of struct ip_address_entry */
 	struct hlist_node hlist;

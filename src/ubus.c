@@ -359,7 +359,7 @@ int topologyd_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 
 		hlist_for_each_entry(e, &q->table[i], hlist) {
 			struct ip_address_entry *ipv4, *ipv6;
-			unsigned long leasetime_rem;
+			long leasetime_rem;
 			char statestr[128] = {0};
 			char ip4buf[32] = {0};
 			char *ifname = NULL;
@@ -378,7 +378,11 @@ int topologyd_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			inet_ntop(e->ipv4.family, &e->ipv4.addr, ip4buf, sizeof(ip4buf));
 			blobmsg_add_string(&bb, "ipv4addr", ip4buf);
 			leasetime_rem = e->leasetime ? e->leasetime - (unsigned long)time(NULL) : 0;
-			blobmsg_add_string(&bb, "address_source", leasetime_rem ? "DHCP": "Static");
+			if (leasetime_rem < 0) {
+				leasetime_rem = 0;
+				topology_get_neigh_hostname(q, e->macaddr); //TODO: move to inotify cb
+			}
+			blobmsg_add_string(&bb, "address_source", e->ipv4_type_dhcp ? "DHCP": "Static");
 			blobmsg_add_u32(&bb, "lease_time_remaining", leasetime_rem);
 			blobmsg_add_u8(&bb, "iswifi", e->type == NEIGH_TYPE_WIFI ? true : false);
 			blobmsg_add_u8(&bb, "is1905", e->is1905 ? true : false);

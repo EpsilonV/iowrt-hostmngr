@@ -350,6 +350,7 @@ void topology_update_hostname_of_neighbors(struct topologyd_private *priv,
 			inet_aton(h->ipv4, &e->ipv4.addr.ip4);
 			e->ipv4.family = AF_INET;
 			e->leasetime = h->leasetime;
+			e->ipv4_type_dhcp = 1;
 
 			ipn = neigh_ip_entry_lookup2(priv, &e->ipv4);
 			if (ipn) {
@@ -396,6 +397,7 @@ int topology_get_neigh_hostname(struct neigh_queue *q, uint8_t *macaddr)
 			inet_aton(h->ipv4, &e->ipv4.addr.ip4);
 			e->ipv4.family = AF_INET;
 			e->leasetime = h->leasetime;
+			e->ipv4_type_dhcp = 1;
 
 			ipn = neigh_ip_entry_lookup2(priv, &e->ipv4);
 			if (ipn) {

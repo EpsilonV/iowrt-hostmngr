@@ -835,6 +835,9 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 		}
 
 		if (ip) {
+			/* can get overridden by dhcp lease entry */
+			memcpy(&e->ipv4, ip, sizeof(*ip));
+
 			list_for_each_entry(ipaddr, &e->iplist, list) {
 				if (ipaddr_equal(&ipaddr->ip, ip))
 					ipknown = true;
@@ -908,6 +911,9 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 		}
 
 		if (ip) {
+			/* can get overridden by dhcp lease entry */
+			memcpy(&e->ipv4, ip, sizeof(*ip));
+
 			list_for_each_entry(ipaddr, &e->iplist, list) {
 				if (ipaddr_equal(&ipaddr->ip, ip))
 					ipknown = true;
