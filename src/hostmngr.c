@@ -12,12 +12,16 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <errno.h>
+#include <unistd.h>
+#include <fcntl.h>
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <sys/ioctl.h>
 #include <net/if_arp.h>
 #include <net/if.h>
 #include <arpa/inet.h>
+#include <linux/if_packet.h>
+#include <net/ethernet.h>
 
 #include <netlink/route/link.h>
 
@@ -76,6 +80,7 @@ void enum_interfaces_cb(struct nl_object *obj, void *arg)
 	strncpy(iface->ifname, rtnl_link_get_name(link), 16);
 	iface->ifindex = rtnl_link_get_ifindex(link);
 	iface->exclude = 1;
+	iface->priv = NULL;
 
 	a = rtnl_link_get_addr(link);
 	if (nl_addr_get_len(a) == 6)
@@ -111,6 +116,8 @@ void enum_interfaces_cb(struct nl_object *obj, void *arg)
 	} else {
 		iface->mediatype = IF_MEDIA_ETH;
 	}
+
+	topology_register_arp_sock(iface->ifname, &iface->arpsk, iface);
 
 	list_add_tail(&iface->list, argp->iflist);
 	*argp->n += 1;
@@ -156,6 +163,18 @@ int enum_interfaces(struct list_head *head, int *num)
 int topology_enumerate_interfaces(struct topologyd_private *priv)
 {
 	return enum_interfaces(&priv->iflist, &priv->num_local_interfaces);
+}
+
+static void topology_init_interface_private(struct topologyd_private *priv)
+{
+	struct local_interface *e;
+
+	if (priv->num_local_interfaces == 0 || list_empty(&priv->iflist))
+		return;
+
+	list_for_each_entry(e, &priv->iflist, list) {
+		e->priv = priv;
+	}
 }
 
 void topology_print_interfaces(struct topologyd_private *priv)
@@ -452,6 +471,102 @@ int topology_register_notifier_file(struct topologyd_private *priv, const char *
 	return 0;
 }
 
+static void recv_arp_cb(struct uloop_fd *u, unsigned int events)
+{
+	struct arp_sock *sk = container_of(u, struct arp_sock, uloop);
+	struct local_interface *iface = (struct local_interface *)sk->priv;
+
+	if (u->error) {
+               //int ret = -1;
+               //socklen_t ret_len = sizeof(ret);
+
+		dbg("%s: - error -\n", __func__);
+               u->error = false;
+               /*
+               if (e->error_cb &&
+                   getsockopt(u->fd, SOL_SOCKET, SO_ERROR, &ret, &ret_len) == 0) {
+                       e->error_cb(e, ret);
+               }
+	       */
+	}
+
+	for (;;) {
+		char buf[512] = {0};
+		ssize_t len;
+		struct ethhdr *eh;
+
+		len = read(u->fd, buf, sizeof(buf));
+		if (len == -1) {
+			//dbg("%s: len = %d (%s)\n", __func__, len, strerror(errno));
+			return;
+		}
+
+		if (len <= sizeof(struct ethhdr)) {
+			return;
+		}
+
+		eh = (struct ethhdr *)buf;
+		if (ntohs(eh->h_proto) == ETH_P_ARP) {
+			struct topologyd_private *priv = (struct topologyd_private *)iface->priv;
+
+			dbg("ARP received from " MACFMT"\n", MAC2STR(eh->h_source));
+			neigh_mark_reachable(&priv->neigh_q, eh->h_source, iface->ifname);
+		}
+	}
+}
+
+int topology_register_arp_sock(const char *ifname, struct arp_sock *arpsk, void *priv)
+{
+	struct sockaddr_ll sa;
+	int ifindex;
+	int flags;
+	int s;
+
+	if (!ifname || !arpsk)
+		return -1;
+
+	s = socket(AF_PACKET, SOCK_RAW, htons(ETH_P_ARP));
+	if (s < 0)
+		return -1;
+
+	flags = fcntl(s, F_GETFL, 0);
+	if (flags != -1)
+		fcntl(s, F_SETFL, flags | O_NONBLOCK);
+
+	ifindex = if_nametoindex(ifname);
+	if (!ifindex) {
+		close(s);
+		return -1;
+	}
+
+	memset(&sa, 0, sizeof(struct sockaddr_ll));
+	sa.sll_family = AF_PACKET;
+	sa.sll_protocol = htons(ETH_P_ARP);
+	sa.sll_ifindex = ifindex;
+
+	if (bind(s, (struct sockaddr *)&sa, sizeof(struct sockaddr_ll)) < 0) {
+		err("Failed to bind arp sock\n");
+		close(s);
+		return -1;
+	}
+
+	arpsk->uloop.fd = s;
+	arpsk->uloop.cb = recv_arp_cb;
+	uloop_fd_add(&arpsk->uloop, ULOOP_READ);
+	arpsk->priv = priv;
+
+	return 0;
+}
+
+void topology_unregister_arp_sock(struct arp_sock *arpsk)
+{
+	if (arpsk) {
+		uloop_fd_delete(&arpsk->uloop);
+		close(arpsk->uloop.fd);
+		arpsk->priv = NULL;
+	}
+}
+
 char *topology_brport_to_ifname(struct topologyd_private *priv, uint16_t brport)
 {
 	struct local_interface *iface;
@@ -488,12 +603,22 @@ struct local_interface *topologyd_ifname_to_interface(struct topologyd_private *
 }
 
 int topology_handle_ethport_carrier_off(struct topologyd_private *priv,
-					const char *ifname, int off)
+					const char *ifname)
 {
 	if (!priv || !ifname)
 		return -1;
 
-	neigh_set_unreachable(&priv->neigh_q, ifname, off);
+	neigh_set_unreachable(&priv->neigh_q, ifname, 1);
+	return 0;
+}
+
+int topology_handle_ethport_carrier_on(struct topologyd_private *priv,
+				       const char *ifname)
+{
+	if (!priv || !ifname)
+		return -1;
+
+	neigh_probe_unreachable(&priv->neigh_q, ifname);
 	return 0;
 }
 
@@ -554,6 +679,7 @@ int topologyd_init_private(struct topologyd_private *priv, void *useropts)
 	if (!ret)
 		topology_print_interfaces(priv);
 
+	topology_init_interface_private(priv);
 	topology_include_interface(priv, DEFAULT_LAN_IFNAME);
 	topology_exclude_interfaces(priv, useropts);
 
@@ -565,6 +691,7 @@ int topologyd_init_private(struct topologyd_private *priv, void *useropts)
 	topology_get_interface_neighbors(priv);
 	topology_get_neighbors_hostname(priv);
 
+	//topology_register_arp_sock("br-lan", &priv->arpsk, priv);
 	topology_register_notifier_file(priv, "/var/dhcp.leases");
 
 	nfct_get_entries_nolo(priv);

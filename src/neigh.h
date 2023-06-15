@@ -151,6 +151,9 @@ extern void neigh_queue_flush(void *q);
 struct neigh_entry *neigh_queue_print(void *q);
 
 void neigh_set_unreachable(void *nq, const char *ifname, int val);
+void neigh_probe_unreachable(void *nq, const char *ifname);
+void neigh_mark_reachable(void *nq, uint8_t *macaddr, const char *ifname);
+
 int neigh_set_type(void *q, uint8_t *macaddr, enum neigh_type type);
 uint16_t neigh_get_brport(void *q, uint8_t *macaddr);
 int neigh_set_1905(void *q, uint8_t *macaddr);

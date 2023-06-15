@@ -366,12 +366,13 @@ int topologyd_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			uint16_t brport;
 			void *wt;
 
-			if (e->unreachable)
-				continue;
+			//if (e->unreachable)
+			//	continue;
 
 			neigh_update_ip_entry_stats(p, &e->ipv4, e);
 
 			aa = blobmsg_open_table(&bb, "");
+			blobmsg_add_u8(&bb, "reachable", e->unreachable ? false : true);
 			hwaddr_ntoa(e->macaddr, macstr);
 			blobmsg_add_string(&bb, "macaddress", macstr);
 			blobmsg_add_string(&bb, "hostname", e->hostname);
@@ -797,7 +798,7 @@ static void topologyd_ethport_event_handler(struct topologyd_private *p,
 	};
 	char ifname[16] = {0}, link[8] = {0};
 	struct blob_attr *tb[4];
-	bool up, down;
+	int down;
 
 
 	blobmsg_parse(ev_attr, 4, tb, blob_data(msg), blob_len(msg));
@@ -806,12 +807,13 @@ static void topologyd_ethport_event_handler(struct topologyd_private *p,
 
 	strncpy(ifname,	blobmsg_data(tb[0]), sizeof(ifname) - 1);
 	strncpy(link, blobmsg_data(tb[1]), sizeof(link) - 1);
-
-	up = !strcmp(link, "up");
 	down = !strcmp(link, "down");
 
-	topology_handle_ethport_carrier_off(p, ifname, down);
-	UNUSED(up);
+	dbg("UBUS: %s %s\n", ifname, link);
+	if (down)
+		topology_handle_ethport_carrier_off(p, ifname);
+	else
+		topology_handle_ethport_carrier_on(p, ifname);
 
 	return;
 }

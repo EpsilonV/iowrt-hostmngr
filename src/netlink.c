@@ -215,8 +215,10 @@ static int topologyd_handle_neigh_tbl_change(struct topologyd_private *priv, boo
 	}
 
 	/* update bridge port_nos on which the hosts are last seen */
-	if (if_isbridge(ifname))
+	if (if_isbridge(ifname)) {
+		dbg("%s: update brport number\n", __func__);
 		topologyd_update_neigh_brport(priv, ifname);
+	}
 
 #if 1	//def NEIGH_DEBUG
 	if (priv->neigh_q.pending_cnt > 0) {
@@ -266,8 +268,8 @@ static int topologyd_handle_nlevents_neigh(struct topologyd_private *priv,
 	if (!iface || iface->exclude)
 		return NL_SKIP;
 
-	dbg("%s: Neigh " MACFMT " ip = %s on %s, state = %s\n",
-		__func__, MAC2STR(macaddr), ipbuf, ifname,
+	dbg("%s: [ %s ] Neigh " MACFMT " ip = %s on %s, state = %s\n",
+	     __func__, add ? "NEW" : "DEL", MAC2STR(macaddr), ipbuf, ifname,
 		rtnl_neigh_state2str(ndm->ndm_state, state, sizeof(state)));
 
 
@@ -307,10 +309,13 @@ static int topologyd_handle_nlevents_link(struct topologyd_private *priv,
 	if (iface)
 		iface->ifflags = ifi->ifi_flags;
 
-	if (if_isbridge(ifname)) {
-		dbg("%s: %s: %s (ifindex = %d) bridge\n", __func__,
-		    add ? "NEWLINK" : "DELLINK", ifname, ifi->ifi_index);
+	char flagstr[256] = {0};
+	rtnl_link_flags2str(ifi->ifi_flags, flagstr, sizeof(flagstr));
 
+	err("%s: %s: %s (ifindex = %d) family = %d, flags = 0x%x %s --------->\n", __func__,
+	    add ? "NEWLINK" : "DELLINK", ifname, ifi->ifi_index, ifi->ifi_family, ifi->ifi_flags, flagstr);
+
+	if (if_isbridge(ifname)) {
 #if 0	//TODO
 		if (topologyd_lookup_interface_in_config(priv, ifname)) {
 			struct topologyd_interface *ifs;
@@ -347,11 +352,11 @@ static int topologyd_handle_nlevents_link(struct topologyd_private *priv,
 		return NL_SKIP;
 	}
 
-	dbg("%s: %s : %s (" MACFMT ", %d), master = %d, fam = %d, flags = 0x%x\n",
+	dbg("%s: %s : %s (" MACFMT ", %d), master = %d, fam = %d, flags = 0x%x %s\n",
 	    __func__, add ? "NEWLINK" : "DELLINK",
 	    ifname, MAC2STR(macaddr), ifi->ifi_index,
 	    br_ifindex, ifi->ifi_family,
-	    ifi->ifi_flags);
+	    ifi->ifi_flags, flagstr);
 
 
 #if 0	//TODO

@@ -649,7 +649,7 @@ void neigh_set_unreachable(void *nq, const char *ifname, int val)
 				//struct neigh_history_entry *he = NULL;
 
 				e->unreachable = val;
-				dbg(MACFMT " marking it %sreachable\n",
+				err(MACFMT " marking it %sreachable\n",
 				    MAC2STR(e->macaddr), val ? "un" : "");
 
 				/*
@@ -660,6 +660,69 @@ void neigh_set_unreachable(void *nq, const char *ifname, int val)
 					he->alive = false;
 				}
 				*/
+			}
+		}
+	}
+}
+
+void neigh_mark_reachable(void *nq, uint8_t *macaddr, const char *ifname)
+{
+	struct neigh_queue *q = (struct neigh_queue *)nq;
+	struct neigh_entry *e = NULL;
+	int idx = 0;
+
+	if (!macaddr || hwaddr_is_zero(macaddr) || !ifname)
+		return;
+
+	for (idx = 0; idx < NEIGH_ENTRIES_MAX; idx++) {
+		if (hlist_empty(&q->table[idx]))
+			continue;
+
+		hlist_for_each_entry(e, &q->table[idx], hlist) {
+			if (hwaddr_equal(e->macaddr, macaddr)) {
+				//struct neigh_history_entry *he = NULL;
+
+				e->unreachable = 0;
+				err("Marking " MACFMT " reachable through %s\n",
+				    MAC2STR(e->macaddr), ifname);
+
+				memset(e->ifname, 0, sizeof(e->ifname));
+				strncpy(e->ifname, ifname, strlen(ifname));
+				/*
+				he = neigh_history_lookup(nq, e->macaddr);
+				if (he) {
+					dbg("Update history last-seen time\n");
+					time(&he->lastseen);
+					he->alive = false;
+				}
+				*/
+			}
+		}
+	}
+}
+
+void neigh_probe_unreachable(void *nq, const char *ifname)
+{
+	struct neigh_queue *q = (struct neigh_queue *)nq;
+	struct neigh_entry *e = NULL;
+	int idx = 0;
+
+	for (idx = 0; idx < NEIGH_ENTRIES_MAX; idx++) {
+		if (hlist_empty(&q->table[idx]))
+			continue;
+
+		hlist_for_each_entry(e, &q->table[idx], hlist) {
+			if (e->unreachable) {
+				char cmd[256] = {0};
+				char ipbuf[46] = {0};
+
+				if (e->ipv4.addr.ip4.s_addr == INADDR_ANY)
+					continue;
+
+				inet_ntop(e->ipv4.family, &e->ipv4.addr, ipbuf, sizeof(ipbuf));
+				dbg("arping %s ...\n", ipbuf);
+				snprintf(cmd, 255, "arping -I %s -c 1 -w 1 -f %s &", "br-lan" /* ifname */, ipbuf);	//FIXME
+				runCmd(cmd); /* Flawfinder: ignore */
 			}
 		}
 	}

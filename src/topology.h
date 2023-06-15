@@ -10,6 +10,16 @@
 #ifndef TOPOLOGY_H
 #define TOPOLOGY_H
 
+
+struct arp_sock {
+	struct uloop_fd uloop;
+	void *priv;
+};
+
+int topology_register_arp_sock(const char *ifname, struct arp_sock *arpsk, void *priv);
+void topology_unregister_arp_sock(struct arp_sock *arpsk);
+
+
 struct i1905_metric {
 	bool br_present;
 	uint32_t tx_errors;
@@ -193,6 +203,8 @@ struct local_interface {
 	uint8_t sizeof_mediainfo;
 	uint8_t *mediainfo;            /**< media specific data */
 
+	void *priv;
+	struct arp_sock arpsk;
 	struct list_head list;
 };
 
@@ -264,6 +276,8 @@ struct topologyd_private {
 	struct ubus_context *bus;
 	struct ubus_object obj;
 	struct ubus_event_handler evh;
+
+	struct arp_sock arpsk;
 };
 
 
@@ -299,8 +313,8 @@ static inline struct node *topology_get_selfdevice(struct topology_datamodel *dm
 char *topology_brport_to_ifname(struct topologyd_private *priv, uint16_t brport);
 struct local_interface *topologyd_ifname_to_interface(struct topologyd_private *priv, const char *ifname);
 
-int topology_handle_ethport_carrier_off(struct topologyd_private *priv,
-					const char *ifname, int off);
+int topology_handle_ethport_carrier_off(struct topologyd_private *priv, const char *ifname);
+int topology_handle_ethport_carrier_on(struct topologyd_private *priv, const char *ifname);
 
 struct node *alloc_node(uint8_t *macaddr);
 void free_node(struct node *n);
