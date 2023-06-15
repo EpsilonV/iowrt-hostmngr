@@ -316,7 +316,7 @@ int topologyd_ubus_show_arptable(struct ubus_context *ctx, struct ubus_object *o
 			blobmsg_add_string(&bb, "macaddr", macstr);
 			blobmsg_add_u8(&bb, "is1905", e->is1905 ? true : false);
 			blobmsg_add_u8(&bb, "is1905_slave", e->is1905_slave ? true : false);
-			blobmsg_add_u32(&bb, "state", e->state);
+			blobmsg_add_u32(&bb, "ndm_state", e->state);
 
 			brport = neigh_get_brport(q, e->macaddr);
 			if (brport != 0xffff) {
@@ -388,7 +388,7 @@ int topologyd_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			blobmsg_add_u8(&bb, "iswifi", e->type == NEIGH_TYPE_WIFI ? true : false);
 			blobmsg_add_u8(&bb, "is1905", e->is1905 ? true : false);
 			rtnl_neigh_state2str(e->state, statestr, sizeof(statestr));
-			blobmsg_add_string(&bb, "state", statestr);
+			blobmsg_add_string(&bb, "ndm_state", statestr);
 			blobmsg_add_u32(&bb, "num_tcp", e->num_tcp);
 			blobmsg_add_u32(&bb, "num_udp", e->num_udp);
 
