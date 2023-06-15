@@ -645,6 +645,7 @@ void neigh_set_unreachable(void *nq, const char *ifname, int val)
 			continue;
 
 		hlist_for_each_entry(e, &q->table[idx], hlist) {
+			dbg("%s: e->ifname = %s ifname = %s\n", __func__, e->ifname, ifname);
 			if (!strncmp(e->ifname, ifname, sizeof(e->ifname))) {
 				//struct neigh_history_entry *he = NULL;
 

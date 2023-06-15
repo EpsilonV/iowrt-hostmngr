@@ -117,8 +117,6 @@ void enum_interfaces_cb(struct nl_object *obj, void *arg)
 		iface->mediatype = IF_MEDIA_ETH;
 	}
 
-	topology_register_arp_sock(iface->ifname, &iface->arpsk, iface);
-
 	list_add_tail(&iface->list, argp->iflist);
 	*argp->n += 1;
 
@@ -174,6 +172,11 @@ static void topology_init_interface_private(struct topologyd_private *priv)
 
 	list_for_each_entry(e, &priv->iflist, list) {
 		e->priv = priv;
+
+		if (e->exclude || e->is_bridge)
+			continue;
+
+		topology_register_arp_sock(e->ifname, &e->arpsk, e);
 	}
 }
 
@@ -509,7 +512,7 @@ static void recv_arp_cb(struct uloop_fd *u, unsigned int events)
 		if (ntohs(eh->h_proto) == ETH_P_ARP) {
 			struct topologyd_private *priv = (struct topologyd_private *)iface->priv;
 
-			dbg("ARP received from " MACFMT"\n", MAC2STR(eh->h_source));
+			err("ARP received from " MACFMT"\n", MAC2STR(eh->h_source));
 			neigh_mark_reachable(&priv->neigh_q, eh->h_source, iface->ifname);
 		}
 	}
@@ -554,6 +557,7 @@ int topology_register_arp_sock(const char *ifname, struct arp_sock *arpsk, void 
 	arpsk->uloop.cb = recv_arp_cb;
 	uloop_fd_add(&arpsk->uloop, ULOOP_READ);
 	arpsk->priv = priv;
+	dbg("%s: %s\n", __func__, ifname);
 
 	return 0;
 }
@@ -679,9 +683,9 @@ int topologyd_init_private(struct topologyd_private *priv, void *useropts)
 	if (!ret)
 		topology_print_interfaces(priv);
 
-	topology_init_interface_private(priv);
 	topology_include_interface(priv, DEFAULT_LAN_IFNAME);
 	topology_exclude_interfaces(priv, useropts);
+	topology_init_interface_private(priv);
 
 	neigh_queue_init(&priv->neigh_q);
 
