@@ -163,8 +163,8 @@ static int hostmngr_config_get_interfaces(struct hostmngr_config *cfg,
 				dlen = strlen(blobmsg_data(x));
 				tmp = realloc(cfg->ifnamelist, cfg->ifnamelistlen + dlen);
 				if (tmp) {
-					strncpy(cfg->ifnamelist + cfg->ifnamelistlen, blobmsg_data(x), dlen);
 					cfg->ifnamelist = tmp;
+					strncpy(cfg->ifnamelist + cfg->ifnamelistlen, blobmsg_data(x), dlen);
 					cfg->ifnamelistlen += dlen;
 				}
 			}
