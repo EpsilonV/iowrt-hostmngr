@@ -194,7 +194,9 @@ struct local_interface {
 	bool is_brif;
 	bool is_ap;
 	uint32_t brport;
-	int br_ifindex;
+	int br_ifindex;			/* master ifindex if enslaved to bridge */
+	int nomaster;			/* is set to 1 when not enslaved */
+	int carrier;			/* 1 = on, 0 = off */
 	uint32_t num_ipaddrs;
 	struct ip_address *ipaddrs;
 	int exclude;

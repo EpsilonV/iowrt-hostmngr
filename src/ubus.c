@@ -787,6 +787,7 @@ static void topologyd_wifi_sta_event_handler(struct topologyd_private *p,
 	}
 }
 
+#ifdef LINK_UPDOWN_UBUS_EVENT
 static void topologyd_ethport_event_handler(struct topologyd_private *p,
 					struct blob_attr *msg)
 {
@@ -817,6 +818,7 @@ static void topologyd_ethport_event_handler(struct topologyd_private *p,
 
 	return;
 }
+#endif
 
 static void topologyd_local_event_handler(struct ubus_context *ctx,
 				     struct ubus_event_handler *e,
@@ -828,7 +830,9 @@ static void topologyd_local_event_handler(struct ubus_context *ctx,
 		void (*handler)(struct topologyd_private *, struct blob_attr *);
 	} evs[] = {
 		{ "wifi.sta", topologyd_wifi_sta_event_handler },
+#ifdef LINK_UPDOWN_UBUS_EVENT
 		{ "ethport", topologyd_ethport_event_handler },
+#endif
 	};
 	char *str;
 	int i;

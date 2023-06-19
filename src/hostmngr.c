@@ -513,7 +513,8 @@ static void recv_arp_cb(struct uloop_fd *u, unsigned int events)
 			struct topologyd_private *priv = (struct topologyd_private *)iface->priv;
 
 			err("ARP received from " MACFMT"\n", MAC2STR(eh->h_source));
-			neigh_mark_reachable(&priv->neigh_q, eh->h_source, iface->ifname);
+			if (!iface->is_brif || !iface->nomaster)
+				neigh_mark_reachable(&priv->neigh_q, eh->h_source, iface->ifname);
 		}
 	}
 }

@@ -17,6 +17,7 @@
 
 #include <linux/netlink.h>
 #include <linux/rtnetlink.h>
+#include <linux/if.h>
 
 #include <netlink/netlink.h>
 #include <netlink/utils.h>
@@ -285,12 +286,16 @@ static int topologyd_handle_nlevents_link(struct topologyd_private *priv,
 	struct ifinfomsg *ifi = nlmsg_data(hdr);
 	struct nlattr *nla[__IFLA_MAX];
 	struct local_interface *iface;
-	//struct topologyd_iface_config *f;
 	uint8_t macaddr[6] = {0};
+	char flagstr[256] = {0};
 	char ifname[16] = {0};
-	int br_ifindex = 0;
-	//int ret;
-
+	int operstate_xchg = 0;	/* 0 = no change, 1 = down->up, -1 = up->down */
+	int carrier_xchg = 0; /* 0 = no change, 1 = off->on, -1 = on->off */
+	int operstate = -1;
+	bool addif = false;
+	bool delif = false;
+	int carrier = -1;
+	int master = -1;
 
 
 	trace("%s: ------------->\n", __func__);
@@ -303,130 +308,80 @@ static int topologyd_handle_nlevents_link(struct topologyd_private *priv,
 		return NL_SKIP;
 
 	nla_memcpy(ifname, nla[IFLA_IFNAME], 15);
-	nla_memcpy(macaddr, nla[IFLA_ADDRESS], sizeof(macaddr));
-
 	iface = topologyd_ifname_to_interface(priv, ifname);
-	if (iface)
-		iface->ifflags = ifi->ifi_flags;
+	if (!iface)
+		return NL_SKIP;	/* not interested */
 
-	char flagstr[256] = {0};
+	nla_memcpy(macaddr, nla[IFLA_ADDRESS], sizeof(macaddr));
+	iface->ifflags = ifi->ifi_flags;
 	rtnl_link_flags2str(ifi->ifi_flags, flagstr, sizeof(flagstr));
 
-	err("%s: %s: %s (ifindex = %d) family = %d, flags = 0x%x %s --------->\n", __func__,
-	    add ? "NEWLINK" : "DELLINK", ifname, ifi->ifi_index, ifi->ifi_family, ifi->ifi_flags, flagstr);
+	if (nla[IFLA_OPERSTATE])
+		operstate = nla_get_u8(nla[IFLA_OPERSTATE]);
+
+	if (nla[IFLA_CARRIER])
+		carrier = nla_get_u8(nla[IFLA_CARRIER]);
+
+	if (nla[IFLA_MASTER])
+		master = nla_get_u32(nla[IFLA_MASTER]);
+
+	if (iface->is_brif) {
+		if (!add && master > 0 && master == iface->br_ifindex) {
+			iface->nomaster = 1;
+			delif = true;
+		} else if (add && master == iface->br_ifindex && iface->nomaster) {
+			iface->nomaster = 0;
+			addif = true;
+		}
+	}
+
+	if (operstate != -1) {
+		if (iface->operstate == IF_OPER_DOWN && operstate == IF_OPER_UP)
+			operstate_xchg = 1;
+		else if (iface->operstate == IF_OPER_UP && operstate == IF_OPER_DOWN)
+			operstate_xchg = -1;
+
+		iface->operstate = operstate;
+	}
+
+	if (carrier != -1) {
+		if (iface->carrier == 0 && carrier == 1)
+			carrier_xchg = 1;
+		else if (iface->carrier == 1 && carrier == 0)
+			carrier_xchg = -1;
+
+		iface->carrier = carrier;
+	}
+
+
+	dbg("%s: %s (%d) family = %d, flags = 0x%x %s, opstate = %d, carrier = %d, master (%d) --->\n",
+	    add ? "NEWLINK" : "DELLINK", ifname, ifi->ifi_index,
+	    ifi->ifi_family, ifi->ifi_flags, flagstr, operstate, carrier, master);
 
 	if (if_isbridge(ifname)) {
-#if 0	//TODO
-		if (topologyd_lookup_interface_in_config(priv, ifname)) {
-			struct topologyd_interface *ifs;
-
-
-			dbg("%s: link changed! invalidate member ports\n",
-			    ifname);
-
-			list_for_each_entry(ifs, &priv->dm.self.iflist, list) {
-				if (ifs->br_ifindex == ifi->ifi_index) {
-					dbg("TODO: handle br link change!\n");
-					//ifs->invalid = true;
-				}
-			}
-		}
-#endif
-
-		return NL_OK;
-	}
-
-	if (!!(ifi->ifi_flags & IFF_RUNNING)) {
-		dbg("%s: %s is UP RUNNING\n", __func__, ifname);
-	}
-
-	if (!(ifi->ifi_flags & IFF_UP)) {
-		dbg("%s: %s is down. skip..\n", __func__, ifname);
-		return NL_OK;
-	}
-
-
-	br_ifindex = if_isbridge_interface(ifname);
-	if (br_ifindex < 0) {
-		dbg("%s: %s error getting br_ifindex\n", __func__, ifname);
+		//TODO
 		return NL_SKIP;
 	}
 
-	dbg("%s: %s : %s (" MACFMT ", %d), master = %d, fam = %d, flags = 0x%x %s\n",
-	    __func__, add ? "NEWLINK" : "DELLINK",
-	    ifname, MAC2STR(macaddr), ifi->ifi_index,
-	    br_ifindex, ifi->ifi_family,
-	    ifi->ifi_flags, flagstr);
-
-
-#if 0	//TODO
-	if (add && br_ifindex > 0 && iface && ifi->ifi_family == AF_BRIDGE) {
-		topologyd_handle_iflink_change(priv, ifname, true, br_ifindex, false);
-		trace("%s: %s <----------\n", __func__, ifname);
-
-		return NL_OK;
-	}
-#else
-		return NL_OK;
-#endif
-
-	/* for delif bridged interface, br_ifindex = 0 */
-	if (br_ifindex == 0) {
-#if 0	//TODO
-		if (iface) {
-			if (!add && ifi->ifi_family == AF_BRIDGE) {
-				char ifmaster[16] = {0};
-
-				if_indextoname(iface->br_ifindex, ifmaster);
-				dbg("%s removed from bridge %s\n", ifname, ifmaster);
-
-				ret = topologyd_remove_interface_object(priv, ifname);
-				topologyd_teardown_interface(priv, ifname);
-				err("%s: %s cleanup %s\n", __func__, ifname,
-				    !ret ? "SUCCESS" : "FAILED");
-			}
-
-			return NL_OK;
-		}
-
-		dbg("%s: %d: %s\n", __func__, __LINE__, ifname);
-		if (!topologyd_lookup_interface_in_config(priv, ifname)) {
-			dbg("%s not known from config. Skipping...\n", ifname);
-			return NL_OK;
-		}
-
-		dbg("%s: %s  TODO non-bridged interface!\n", __func__, ifname);
-		/* handle for non-bridged 1905 interface */
-		topologyd_handle_iflink_change(priv, ifname, false, -1, !add);
-#endif
-		return NL_OK;
-	}
-
-	if (!add) {
-		dbg("%s: %d: %s Unhandled DELLINK!\n", __func__, __LINE__, ifname);
-		return NL_OK;
-	}
-
-
-#if 0	//TODO
-	/* for addif bridged interface that is not known to us yet, check if
-	 * ifname belongs to a 1905 bridge that is managed by us.
+	/* unplug: operstate = IF_OPER_DOWN && carrier = 0
+	 * plug: operstate = IF_OPER_UP && carrier = 1
+	 *
+	 * delif: operstate = IF_OPER_UP && carrier = 1 && nomaster
+	 * addif: operstate = IF_OPER_UP && carrier = 1 && master
+	 *
+	 * ifdown: operstate = IF_OPER_DOWN
+	 * ifup: operstate = IF_OPER_UP
 	 */
-	list_for_each_entry(f, &priv->cfg.iflist, list) {
-		if (f->is_bridge && if_isbridge(f->ifname) &&
-		    if_nametoindex(f->ifname) == br_ifindex) {
+	if (operstate_xchg == -1 || carrier_xchg == -1 || delif) {
+		dbg("%s: %s either went down, link-lost or removed from bridge."
+		    "Set hosts unreachable through it\n", __func__, ifname);
 
-			dbg("%s: Preparing  %s ...\n", __func__, ifname);
-			ret = topologyd_handle_iflink_change(priv, ifname, true,
-							 br_ifindex, !add);
+		neigh_set_unreachable(&priv->neigh_q, ifname, 1);
+	} else if (operstate_xchg == 1 || carrier_xchg == 1 || addif) {
+		dbg("%s: %s is up or added to bridge\n", __func__, ifname);
 
-			err("%s: %s setup %s\n", __func__, ifname,
-			    !ret ? "SUCCESS" : "FAILED");
-
-			return NL_OK;
-		}
+		neigh_probe_unreachable(&priv->neigh_q, ifname);
 	}
-#endif
 
 	return NL_OK;
 }
