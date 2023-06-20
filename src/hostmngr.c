@@ -189,9 +189,9 @@ void topology_print_interfaces(struct topologyd_private *priv)
 		return;
 
 	list_for_each_entry(e, &priv->iflist, list) {
-		dbg("%d: ifname = %16s, mac = " MACFMT ", ifindex = %3d, flags = 0x%08x, opstate = 0x%02x, is-bridge = %d\n",
+		dbg("%d: ifname = %16s, mac = " MACFMT ", ifindex = %3d, flags = 0x%08x, opstate = 0x%02x, is-bridge = %d, brport = %d\n",
 			i++, e->ifname, MAC2STR(e->macaddr), e->ifindex,
-			e->ifflags, e->operstate, e->is_bridge);
+			e->ifflags, e->operstate, e->is_bridge, e->brport);
 	}
 }
 

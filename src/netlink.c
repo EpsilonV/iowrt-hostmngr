@@ -156,7 +156,7 @@ int topologyd_update_neigh_brport(struct topologyd_private *priv, char *brname)
 	for (i = 0; i < num; i++) {
 		struct neigh_entry *t;
 
-		dbg7("FDB[%d] : " MACFMT "  port = %hu\n", i,
+		dbg("FDB[%d] : " MACFMT "  port = %hu\n", i,
 		    MAC2STR(fdbs[i].macaddr), fdbs[i].port);
 
 		t = neigh_lookup(&priv->neigh_q, fdbs[i].macaddr);
@@ -379,6 +379,17 @@ static int topologyd_handle_nlevents_link(struct topologyd_private *priv,
 		neigh_set_unreachable(&priv->neigh_q, ifname, 1);
 	} else if (operstate_xchg == 1 || carrier_xchg == 1 || addif) {
 		dbg("%s: %s is up or added to bridge\n", __func__, ifname);
+
+		if (!iface->is_bridge) {
+			int br_ifindex;
+
+			br_ifindex = if_isbridge_interface(ifname);
+			if (br_ifindex > 0) {
+				iface->is_brif = true;
+				iface->brport = if_brportnum(iface->ifname);
+				iface->br_ifindex = br_ifindex;
+			}
+		}
 
 		neigh_probe_unreachable(&priv->neigh_q, ifname);
 	}
