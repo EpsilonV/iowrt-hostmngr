@@ -58,10 +58,10 @@ void enum_interfaces_cb(struct nl_object *obj, void *arg)
 		int *n;
 	} *argp = arg;
 	struct ip_address ips[32] = {0};
-	struct local_interface *iface;
-	struct rtnl_link *link;
+	struct local_interface *iface = NULL;
+	struct rtnl_link *link = NULL;
 	int num_ipaddrs = 32;
-	struct nl_addr *a;
+	struct nl_addr *a = NULL;
 	int ret;
 
 
@@ -83,7 +83,7 @@ void enum_interfaces_cb(struct nl_object *obj, void *arg)
 	iface->priv = NULL;
 
 	a = rtnl_link_get_addr(link);
-	if (nl_addr_get_len(a) == 6)
+	if (a && nl_addr_get_len(a) == 6)
 		memcpy(iface->macaddr, nl_addr_get_binary_addr(a), nl_addr_get_len(a));
 
 	iface->ifflags = rtnl_link_get_flags(link);
@@ -109,12 +109,14 @@ void enum_interfaces_cb(struct nl_object *obj, void *arg)
 		}
 	}
 
-	if (is_wifi_interface(iface->ifname)) {
-		iface->mediatype = IF_MEDIA_WIFI;
-		if (is_ap_interface(iface->ifname))
-			iface->is_ap = true;
-	} else {
-		iface->mediatype = IF_MEDIA_ETH;
+	if (strncmp(iface->ifname, "lo", 2)) {
+		if (is_wifi_interface(iface->ifname)) {
+			iface->mediatype = IF_MEDIA_WIFI;
+			if (is_ap_interface(iface->ifname))
+				iface->is_ap = true;
+		} else {
+			iface->mediatype = IF_MEDIA_ETH;
+		}
 	}
 
 	list_add_tail(&iface->list, argp->iflist);
