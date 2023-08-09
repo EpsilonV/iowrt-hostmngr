@@ -9,6 +9,8 @@
 #ifndef DEBUG_H
 #define DEBUG_H
 
+#include <stdint.h>
+
 void start_logging(void *opts);
 void stop_logging(void);
 void log_message(int level, const char *fmt, ...)

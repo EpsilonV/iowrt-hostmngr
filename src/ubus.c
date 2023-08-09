@@ -57,6 +57,33 @@ static const char *l4proto_type2str(uint8_t l4proto)
 #undef C2S
 }
 
+char *interface_type2str(enum neigh_type t)
+{
+	switch (t) {
+	case NEIGH_TYPE_ETH:
+		return "Ethernet";
+	case NEIGH_TYPE_WIFI:
+		return "Wi-Fi";
+	case NEIGH_TYPE_GHN:
+		return "G.hn";
+	case NEIGH_TYPE_HPNA:
+		return "HPNA";
+	case NEIGH_TYPE_HOMEPLUG:
+		return "HomePlug";
+	case NEIGH_TYPE_MOCA:
+		return "MoCA";
+	case NEIGH_TYPE_UPA:
+		return "UPA";
+	case NEIGH_TYPE_OTHER:
+		return "Other";
+	default:
+		dbg("%s: neigh interface-type = %u\n", __func__, t);
+		break;
+	}
+
+	return "Ethernet";
+}
+
 uint32_t lookup_object(void *bus, const char *objname)
 {
 	uint32_t id;
@@ -246,33 +273,76 @@ int topologyd_get_1905_topology(struct topologyd_private *p)
 	return ret;
 }
 
-int topologyd_ubus_status(struct ubus_context *ctx, struct ubus_object *obj,
-			struct ubus_request_data *req, const char *method,
-			struct blob_attr *msg)
+static void topologyd_network_interface_dump_cb(struct ubus_request *req,
+						int mtype,
+						struct blob_attr *msg)
 {
-	int ret = 0;
+	const struct blobmsg_policy attrs[1] = {
+		[0] = { .name = "interface", .type = BLOBMSG_TYPE_ARRAY },
+	};
+	struct topologyd_private *priv;
+	struct blob_attr *tb[1];
+	struct blob_attr *cur;
+	int rem;
 
-	return ret;
+	if (!msg || !req->priv)
+		return;
+
+	blobmsg_parse(attrs, 1, tb, blob_data(msg), blob_len(msg));
+	if (!tb[0])
+		return;
+
+	priv = req->priv;
+
+	/* Iterate through interfaces */
+	blobmsg_for_each_attr(cur, tb[0], rem) {
+		const struct blobmsg_policy netif_attrs[2] = {
+			[0] = { .name = "interface", .type = BLOBMSG_TYPE_STRING },
+			[1] = { .name = "device", .type = BLOBMSG_TYPE_STRING },
+		};
+		struct local_interface *iface = NULL;
+		struct blob_attr *tbn[2];
+		char interface[32] = {0};
+		char device[32] = {0};
+
+		blobmsg_parse(netif_attrs, 2, tbn, blobmsg_data(cur), blobmsg_len(cur));
+		if (!tbn[0] || !tbn[1])
+			return;
+
+		if (blobmsg_type(tbn[0]) != BLOBMSG_TYPE_STRING ||
+		    blobmsg_type(tbn[1]) != BLOBMSG_TYPE_STRING)
+			return;
+
+		strncpy(interface, blobmsg_data(tbn[0]), sizeof(interface) - 1);
+		strncpy(device, blobmsg_data(tbn[1]), sizeof(device) - 1);
+		dbg("%s: interface = %s, device = %s\n", __func__, interface, device);
+
+		iface = topologyd_ifname_to_interface(priv, device);
+		if (iface) {
+			memset(iface->network, 0, sizeof(iface->network));
+			strncpy(iface->network, interface, strlen(interface));
+		}
+	}
 }
 
-int topologyd_ubus_refresh(struct ubus_context *ctx, struct ubus_object *obj,
-			struct ubus_request_data *req, const char *method,
-			struct blob_attr *msg)
+int topologyd_get_interface_network(struct topologyd_private *priv)
 {
-	//struct topologyd_private *p = container_of(obj, struct i1905_private, obj);
-	int ret = 0;
+	const char *net_objname = "network.interface";
+	struct blob_buf bb;
+	uint32_t id;
+	int ret;
 
-	return ret;
-}
+	id = lookup_object(priv->bus, net_objname);
+	if (id == OBJECT_INVALID)
+		return -1;
 
+	/* ubus call network.interface dump */
+	memset(&bb, 0, sizeof(struct blob_buf));
+	blob_buf_init(&bb, 0);
+	ret = ubus_invoke(priv->bus, id, "dump", bb.head,
+			  topologyd_network_interface_dump_cb, priv, 2000);
 
-int topologyd_ubus_info(struct ubus_context *ctx, struct ubus_object *obj,
-			struct ubus_request_data *req, const char *method,
-			struct blob_attr *msg)
-{
-	//struct topologyd_private *p = container_of(obj, struct i1905_private, obj);
-	int ret = 0;
-
+	blob_buf_free(&bb);
 	return ret;
 }
 
@@ -363,6 +433,7 @@ int topologyd_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			char statestr[128] = {0};
 			char ip4buf[32] = {0};
 			char *ifname = NULL;
+			char *net = NULL;
 			uint16_t brport;
 			void *wt;
 
@@ -372,12 +443,12 @@ int topologyd_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			neigh_update_ip_entry_stats(p, &e->ipv4, e);
 
 			aa = blobmsg_open_table(&bb, "");
-			blobmsg_add_u8(&bb, "reachable", e->unreachable ? false : true);
+			blobmsg_add_u8(&bb, "active", e->unreachable ? false : true);
 			hwaddr_ntoa(e->macaddr, macstr);
-			blobmsg_add_string(&bb, "macaddress", macstr);
+			blobmsg_add_string(&bb, "macaddr", macstr);
 			blobmsg_add_string(&bb, "hostname", e->hostname);
 			inet_ntop(e->ipv4.family, &e->ipv4.addr, ip4buf, sizeof(ip4buf));
-			blobmsg_add_string(&bb, "ipv4addr", ip4buf);
+			blobmsg_add_string(&bb, "ipaddr", ip4buf);
 			leasetime_rem = e->leasetime ? e->leasetime - (unsigned long)time(NULL) : 0;
 			if (leasetime_rem < 0) {
 				leasetime_rem = 0;
@@ -385,61 +456,52 @@ int topologyd_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			}
 			blobmsg_add_string(&bb, "address_source", e->ipv4_type_dhcp ? "DHCP": "Static");
 			blobmsg_add_u32(&bb, "lease_time_remaining", leasetime_rem);
-			blobmsg_add_u8(&bb, "iswifi", e->type == NEIGH_TYPE_WIFI ? true : false);
+			blobmsg_add_string(&bb, "interface_type", interface_type2str(e->type));
 			blobmsg_add_u8(&bb, "is1905", e->is1905 ? true : false);
+			blobmsg_add_string(&bb, "link_macaddr", "");	//TODO
 			rtnl_neigh_state2str(e->state, statestr, sizeof(statestr));
 			blobmsg_add_string(&bb, "ndm_state", statestr);
 			blobmsg_add_u32(&bb, "num_tcp", e->num_tcp);
 			blobmsg_add_u32(&bb, "num_udp", e->num_udp);
+			blobmsg_add_u64(&bb, "active_connections", e->num_tcp + e->num_udp);
 
 			brport = neigh_get_brport(q, e->macaddr);
 			if (brport != 0xffff) {
 				ifname = topology_brport_to_ifname(p, brport);
 				if (ifname) {
-					blobmsg_add_string(&bb, "interface", ifname);
+					blobmsg_add_string(&bb, "device", ifname);
 				}
 			} else {
-				blobmsg_add_string(&bb, "interface", e->ifname);
+				blobmsg_add_string(&bb, "device", e->ifname);
+				ifname = e->ifname;
 			}
+			net = topology_ifname_to_network(p, ifname);
+			blobmsg_add_string(&bb, "network", net ? net : "");
 
-			aaa = blobmsg_open_array(&bb, "ipv4_address");
+			aaa = blobmsg_open_array(&bb, "ipv4addr");
 			list_for_each_entry(ipv4, &e->iplist, list) {
-				char dhcpsbuf[256] = {0};
 				char ipbuf[256] = {0};
-				void *tt;
 
 				if (ipv4->ip.family == AF_INET) {
-					tt = blobmsg_open_table(&bb, "");
 					inet_ntop(ipv4->ip.family, &ipv4->ip.addr, ipbuf, sizeof(ipbuf));
-					//inet_ntop(AF_INET, &ipv4->dhcpserver, dhcpsbuf, sizeof(dhcpsbuf));
 					blobmsg_add_string(&bb, "ip", ipbuf);
-					//blobmsg_add_string(&bb, "type", ipv4_type2str(ipv4->type));
-					//blobmsg_add_string(&bb, "dhcpserver", dhcpsbuf);
-					blobmsg_close_table(&bb, tt);
 				}
 			}
 			blobmsg_close_array(&bb, aaa);
 
-			aaa = blobmsg_open_array(&bb, "ipv6_address");
+			aaa = blobmsg_open_array(&bb, "ipv6addr");
 			list_for_each_entry(ipv6, &e->iplist, list) {
-				char dhcpsbuf[256] = {0};
 				char ipbuf[256] = {0};
-				void *tt;
 
 				if (ipv6->ip.family == AF_INET6) {
-					tt = blobmsg_open_table(&bb, "");
 					inet_ntop(ipv6->ip.family, &ipv6->ip.addr, ipbuf, sizeof(ipbuf));
-					//inet_ntop(AF_INET6, &ipv6->origin, dhcpsbuf, sizeof(dhcpsbuf));
 					blobmsg_add_string(&bb, "ip", ipbuf);
-					//blobmsg_add_string(&bb, "type", ipv6_type2str(ipv6->type));
-					//blobmsg_add_string(&bb, "dhcpserver", dhcpsbuf);
-					blobmsg_close_table(&bb, tt);
 				}
 			}
 			blobmsg_close_array(&bb, aaa);
 
 			/* wan stats from/to this host */
-			wt = blobmsg_open_table(&bb, "wan_stats");
+			wt = blobmsg_open_table(&bb, "stats");
 			blobmsg_add_u64(&bb, "tx_packets", e->ws.ul_packets);
 			blobmsg_add_u64(&bb, "tx_bytes", e->ws.ul_bytes);
 			blobmsg_add_u64(&bb, "rx_packets", e->ws.dl_packets);
@@ -641,14 +703,11 @@ int topologyd_publish_object(struct topologyd_private *p, const char *objname)
 	struct ubus_object_type *obj_type;
 	struct ubus_method *obj_methods;
 	struct ubus_object *obj;
-	struct ubus_method m[8] = {
-		UBUS_METHOD_NOARG("status", topologyd_ubus_status),
-		UBUS_METHOD_NOARG("info", topologyd_ubus_info),
-		UBUS_METHOD_NOARG("neighbors", topologyd_ubus_neighbors),
-		UBUS_METHOD_NOARG("arptable", topologyd_ubus_show_arptable),
+	struct ubus_method m[5] = {
 		UBUS_METHOD_NOARG("show", topologyd_ubus_show_hosts),
 		UBUS_METHOD_NOARG("history", topologyd_ubus_show_history),
-		UBUS_METHOD_NOARG("refresh", topologyd_ubus_refresh),
+		UBUS_METHOD_NOARG("arptable", topologyd_ubus_show_arptable),
+		UBUS_METHOD_NOARG("neighbors", topologyd_ubus_neighbors),
 		UBUS_METHOD_NOARG("debug", topologyd_ubus_debug_output),
 	};
 	int num_methods = ARRAY_SIZE(m);

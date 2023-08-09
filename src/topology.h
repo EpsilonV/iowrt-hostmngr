@@ -147,7 +147,7 @@ struct node_neighbor {
 struct node_interface {
 	uint8_t macaddr[6];
 	uint8_t ps;                    /**< power status */
-	uint16_t  mediatype;
+	uint16_t mediatype;
 	uint8_t sizeof_mediainfo;
 	uint8_t *mediainfo;            /**< media specific data */
 	uint8_t network_membership[6];
@@ -200,6 +200,7 @@ struct local_interface {
 	uint32_t num_ipaddrs;
 	struct ip_address *ipaddrs;
 	int exclude;
+	char network[64];
 
 	uint16_t  mediatype;
 	uint8_t sizeof_mediainfo;
@@ -299,6 +300,7 @@ void topologyd_unregister_nlevents(struct topologyd_private *priv);
 
 uint32_t lookup_object(void *bus, const char *objname);
 int topologyd_get_1905_topology(struct topologyd_private *p);
+int topologyd_get_interface_network(struct topologyd_private *priv);
 int topologyd_publish_object(struct topologyd_private *p, const char *objname);
 int topologyd_remove_object(struct topologyd_private *p);
 int topologyd_register_local_events(struct topologyd_private *p);
@@ -314,6 +316,7 @@ static inline struct node *topology_get_selfdevice(struct topology_datamodel *dm
 
 char *topology_brport_to_ifname(struct topologyd_private *priv, uint16_t brport);
 struct local_interface *topologyd_ifname_to_interface(struct topologyd_private *priv, const char *ifname);
+char *topology_ifname_to_network(struct topologyd_private *priv, const char *ifname);
 
 int topology_handle_ethport_carrier_off(struct topologyd_private *priv, const char *ifname);
 int topology_handle_ethport_carrier_on(struct topologyd_private *priv, const char *ifname);

@@ -589,6 +589,22 @@ char *topology_brport_to_ifname(struct topologyd_private *priv, uint16_t brport)
 	return NULL;
 }
 
+struct local_interface *topology_get_master_interface(struct topologyd_private *priv,
+						      int ifindex)
+{
+	struct local_interface *iface;
+
+	if (list_empty(&priv->iflist))
+		return NULL;
+
+	list_for_each_entry(iface, &priv->iflist, list) {
+		if (iface->is_bridge && iface->ifindex == ifindex)
+			return iface;
+	}
+
+	return NULL;
+}
+
 struct local_interface *topologyd_ifname_to_interface(struct topologyd_private *priv,
 						      const char *ifname)
 {
@@ -604,6 +620,32 @@ struct local_interface *topologyd_ifname_to_interface(struct topologyd_private *
 	list_for_each_entry(iface, &priv->iflist, list) {
 		if (!strncmp(iface->ifname, ifname, 16))
 			return iface;
+	}
+
+	return NULL;
+}
+
+char *topology_ifname_to_network(struct topologyd_private *priv, const char *ifname)
+{
+	struct local_interface *iface, *mif;
+
+	if (!ifname || !priv || list_empty(&priv->iflist))
+		return NULL;
+
+	list_for_each_entry(iface, &priv->iflist, list) {
+		if (strncmp(iface->ifname, ifname, 16))
+			continue;
+
+		if (iface->is_brif && iface->br_ifindex > 0) {
+			char master[16] = {0};
+
+			if_indextoname(iface->br_ifindex, master);
+			mif = topologyd_ifname_to_interface(priv, master);
+			if (mif)
+				return mif->network;
+		}
+
+		return iface->network;
 	}
 
 	return NULL;
@@ -689,6 +731,7 @@ int topologyd_init_private(struct topologyd_private *priv, void *useropts)
 	topology_include_interface(priv, DEFAULT_LAN_IFNAME);
 	topology_exclude_interfaces(priv, useropts);
 	topology_init_interface_private(priv);
+	topologyd_get_interface_network(priv);
 
 	neigh_queue_init(&priv->neigh_q);
 

@@ -149,7 +149,6 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 	for (i = 0; i < len; i++) {
 		struct neigh_history_entry he = {0};
 		struct json_object *je, *je_ws;
-		uint8_t macaddr[6] = {0};
 		char macstr[18] = {0};
 		int createtime = 0;
 		int lastseen = 0;
@@ -184,10 +183,10 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 		dbg("lastseen = %jd\n", (intmax_t)he.lastseen);
 		dbg("remtime = %u\n", he.timeout);
 		dbg("mediatype = %d\n", he.type);
-		dbg("tx-packets = %" PRIu64"\n", he.ws.ul_packets);
-		dbg("tx-bytes = %" PRIu64"\n", he.ws.ul_bytes);
-		dbg("rx-packets = %" PRIu64"\n", he.ws.dl_packets);
-		dbg("rx-bytes = %" PRIu64"\n", he.ws.dl_bytes);
+		dbg("tx-packets = %ju\n", (uintmax_t)he.ws.ul_packets);
+		dbg("tx-bytes = %ju\n", (uintmax_t)he.ws.ul_bytes);
+		dbg("rx-packets = %ju\n", (uintmax_t)he.ws.dl_packets);
+		dbg("rx-bytes = %ju\n", (uintmax_t)he.ws.dl_bytes);
 
 		dbg("%s: Now = %jd, lastseen = %jd, remtime = %u\n", __func__,
 		    (intmax_t)now, (intmax_t)he.lastseen, he.timeout);

@@ -7,6 +7,7 @@
  *
  */
 #include <stdio.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -183,8 +184,8 @@ int neigh_history_enqueue(void *priv, struct neigh_entry *n, uint32_t timeout)
 		if (n->hostname && n->hostname[0] != '\0')
 			strncpy(he->hostname, n->hostname, 255);
 
-		dbg("Update history stats: +ul-pkts = %llu, +dl-pkts = %llu\n",
-		    n->ws.ul_packets, n->ws.dl_packets);
+		dbg("Update history stats: +ul-pkts = %ju, +dl-pkts = %ju\n",
+		    (uintmax_t)n->ws.ul_packets, (uintmax_t)n->ws.dl_packets);
 
 		he->ws.ul_packets += n->ws.ul_packets;
 		he->ws.ul_bytes += n->ws.ul_bytes;
@@ -339,8 +340,8 @@ static void neigh_entry_delete(struct neigh_entry *e)
 		dbg("Sync history for " MACFMT" before delete\n", MAC2STR(e->macaddr));
 		he = neigh_history_lookup(&priv->neigh_q, e->macaddr);
 		if (he) {
-			dbg("update history: +ul-pkts = %llu, +dl-pkts = %llu\n",
-			    e->ws.ul_packets, e->ws.dl_packets);
+			dbg("update history: +ul-pkts = %ju, +dl-pkts = %ju\n",
+			    (uintmax_t)e->ws.ul_packets, (uintmax_t)e->ws.dl_packets);
 			he->alive = false;
 			time(&he->lastseen);
 			he->ws.ul_packets += e->ws.ul_packets;
