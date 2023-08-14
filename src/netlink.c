@@ -47,21 +47,21 @@
 #include "neigh.h"
 #include "topology.h"
 
-struct topologyd_nlevent {
+struct hostmngr_nlevent {
 	struct uloop_fd uloop;
-	void (*error_cb)(struct topologyd_nlevent *e, int error);
-	void (*event_cb)(struct topologyd_nlevent *e);
+	void (*error_cb)(struct hostmngr_nlevent *e, int error);
+	void (*event_cb)(struct hostmngr_nlevent *e);
 };
 
 struct event_socket {
-	struct topologyd_nlevent ev;
+	struct hostmngr_nlevent ev;
 	struct nl_sock *sock;
 	int sock_bufsize;
 };
 
-static int topologyd_nlevents_cb(struct nl_msg *msg, void *arg);
+static int hostmngr_nlevents_cb(struct nl_msg *msg, void *arg);
 
-static void handle_error(struct topologyd_nlevent *e, int error)
+static void handle_error(struct hostmngr_nlevent *e, int error)
 {
 	struct event_socket *ev_sock = container_of(e, struct event_socket, ev);
 
@@ -79,7 +79,7 @@ err:
 	uloop_fd_delete(&e->uloop);
 }
 
-static void recv_nlevents(struct topologyd_nlevent *e)
+static void recv_nlevents(struct hostmngr_nlevent *e)
 {
 	struct event_socket *ev_sock = container_of(e, struct event_socket, ev);
 
@@ -112,7 +112,7 @@ struct __fdb_entry {
         __u16 unused;
 };
 
-int topologyd_update_neigh_brport(struct topologyd_private *priv, char *brname)
+int hostmngr_update_neigh_brport(struct hostmngr_private *priv, char *brname)
 {
 	struct br_fdb_entry fdbs[512];
 	struct __fdb_entry fdb[256];
@@ -176,7 +176,7 @@ int topologyd_update_neigh_brport(struct topologyd_private *priv, char *brname)
 }
 
 
-static int topologyd_handle_neigh_tbl_change(struct topologyd_private *priv, bool add,
+static int hostmngr_handle_neigh_tbl_change(struct hostmngr_private *priv, bool add,
 					 char *ifname, uint8_t *macaddr,
 					 struct ip_address *ip,
 					 uint16_t state)
@@ -218,7 +218,7 @@ static int topologyd_handle_neigh_tbl_change(struct topologyd_private *priv, boo
 	/* update bridge port_nos on which the hosts are last seen */
 	if (if_isbridge(ifname)) {
 		dbg("%s: update brport number\n", __func__);
-		topologyd_update_neigh_brport(priv, ifname);
+		hostmngr_update_neigh_brport(priv, ifname);
 	}
 
 #if 1	//def NEIGH_DEBUG
@@ -229,7 +229,7 @@ static int topologyd_handle_neigh_tbl_change(struct topologyd_private *priv, boo
 	return 0;
 }
 
-static int topologyd_handle_nlevents_neigh(struct topologyd_private *priv,
+static int hostmngr_handle_nlevents_neigh(struct hostmngr_private *priv,
 				       struct nlmsghdr *hdr, bool add)
 {
 	struct ndmsg *ndm = nlmsg_data(hdr);
@@ -265,7 +265,7 @@ static int topologyd_handle_nlevents_neigh(struct topologyd_private *priv,
 	if_indextoname(ndm->ndm_ifindex, ifname);
 
 	/* ignore events for interfaces that we don't care */
-	iface = topologyd_ifname_to_interface(priv, ifname);
+	iface = hostmngr_ifname_to_interface(priv, ifname);
 	if (!iface || iface->exclude)
 		return NL_SKIP;
 
@@ -274,13 +274,13 @@ static int topologyd_handle_nlevents_neigh(struct topologyd_private *priv,
 		rtnl_neigh_state2str(ndm->ndm_state, state, sizeof(state)));
 
 
-	topologyd_handle_neigh_tbl_change(priv, add, ifname, macaddr, &ip,
+	hostmngr_handle_neigh_tbl_change(priv, add, ifname, macaddr, &ip,
 				      ndm->ndm_state);
 
 	return NL_OK;
 }
 
-static int topologyd_handle_nlevents_link(struct topologyd_private *priv,
+static int hostmngr_handle_nlevents_link(struct hostmngr_private *priv,
 				      struct nlmsghdr *hdr, bool add)
 {
 	struct ifinfomsg *ifi = nlmsg_data(hdr);
@@ -308,7 +308,7 @@ static int topologyd_handle_nlevents_link(struct topologyd_private *priv,
 		return NL_SKIP;
 
 	nla_memcpy(ifname, nla[IFLA_IFNAME], 15);
-	iface = topologyd_ifname_to_interface(priv, ifname);
+	iface = hostmngr_ifname_to_interface(priv, ifname);
 	if (!iface)
 		return NL_SKIP;	/* not interested */
 
@@ -397,10 +397,10 @@ static int topologyd_handle_nlevents_link(struct topologyd_private *priv,
 	return NL_OK;
 }
 
-static int topologyd_nlevents_cb(struct nl_msg *msg, void *arg)
+static int hostmngr_nlevents_cb(struct nl_msg *msg, void *arg)
 {
 	struct nlmsghdr *hdr = nlmsg_hdr(msg);
-	struct topologyd_private *priv = arg;
+	struct hostmngr_private *priv = arg;
 	int ret = NL_SKIP;
 	bool add = false;
 
@@ -409,19 +409,19 @@ static int topologyd_nlevents_cb(struct nl_msg *msg, void *arg)
 	case RTM_NEWLINK:
 		add = true;
 	case RTM_DELLINK:
-		ret = topologyd_handle_nlevents_link(priv, hdr, add);
+		ret = hostmngr_handle_nlevents_link(priv, hdr, add);
 		break;
 #if 0	//TODO: when needed
 	case RTM_NEWADDR:
 		add = true;
 	case RTM_DELADDR:
-		ret = topologyd_handle_nlevents_addr(priv, hdr, add);
+		ret = hostmngr_handle_nlevents_addr(priv, hdr, add);
 		break;
 #endif
 	case RTM_NEWNEIGH:
 		add = true;
 	case RTM_DELNEIGH:
-		ret = topologyd_handle_nlevents_neigh(priv, hdr, add);
+		ret = hostmngr_handle_nlevents_neigh(priv, hdr, add);
 		break;
 
 	default:
@@ -432,9 +432,9 @@ static int topologyd_nlevents_cb(struct nl_msg *msg, void *arg)
 }
 
 
-static void topologyd_receive_nlevents(struct uloop_fd *u, unsigned int events)
+static void hostmngr_receive_nlevents(struct uloop_fd *u, unsigned int events)
 {
-	struct topologyd_nlevent *e = container_of(u, struct topologyd_nlevent, uloop);
+	struct hostmngr_nlevent *e = container_of(u, struct hostmngr_nlevent, uloop);
 
 	if (u->error) {
 		int ret = -1;
@@ -453,7 +453,7 @@ static void topologyd_receive_nlevents(struct uloop_fd *u, unsigned int events)
 	}
 }
 
-int topologyd_register_nlevents(struct topologyd_private *priv)
+int hostmngr_register_nlevents(struct hostmngr_private *priv)
 {
 	struct nl_sock *sk;
 
@@ -479,14 +479,14 @@ int topologyd_register_nlevents(struct topologyd_private *priv)
 	nl_socket_disable_seq_check(rtnl_event.sock);
 
 	nl_socket_modify_cb(rtnl_event.sock, NL_CB_VALID, NL_CB_CUSTOM,
-			    topologyd_nlevents_cb, priv);
+			    hostmngr_nlevents_cb, priv);
 
 	if (nl_socket_add_memberships(rtnl_event.sock,
 				      RTNLGRP_NEIGH, RTNLGRP_LINK, 0))
 		goto out_err;
 
 	rtnl_event.ev.uloop.fd = nl_socket_get_fd(rtnl_event.sock);
-	rtnl_event.ev.uloop.cb = topologyd_receive_nlevents;
+	rtnl_event.ev.uloop.cb = hostmngr_receive_nlevents;
 	uloop_fd_add(&rtnl_event.ev.uloop, ULOOP_READ |
 		     ((rtnl_event.ev.error_cb) ? ULOOP_ERROR_CB : 0));
 
@@ -502,7 +502,7 @@ out_err:
 	return -1;
 }
 
-void topologyd_unregister_nlevents(struct topologyd_private *priv)
+void hostmngr_unregister_nlevents(struct hostmngr_private *priv)
 {
 	UNUSED(priv);
 
@@ -514,7 +514,7 @@ void topologyd_unregister_nlevents(struct topologyd_private *priv)
 	}
 }
 
-int topologyd_get_known_neighbors(struct topologyd_private *priv, char *ifname)
+int hostmngr_get_known_neighbors(struct hostmngr_private *priv, char *ifname)
 {
 	struct rtnl_neigh *neigh;
 	struct nl_object *nobj;
@@ -619,7 +619,7 @@ int topologyd_get_known_neighbors(struct topologyd_private *priv, char *ifname)
 
 	if (if_isbridge(ifname)) {
 		/* bridge port_nos on which the hosts are last seen */
-		topologyd_update_neigh_brport(priv, ifname);
+		hostmngr_update_neigh_brport(priv, ifname);
 	}
 
 #if 1	//def NEIGH_DEBUG

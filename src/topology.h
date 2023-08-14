@@ -259,7 +259,7 @@ struct topology_datamodel {
 
 #define OBJECT_INVALID	((uint32_t)-1)
 
-struct topologyd_private {
+struct hostmngr_private {
 	struct hostmngr_config cfg;
 	atimer_t hbtimer;
 	atimer_t topotimer;
@@ -284,27 +284,27 @@ struct topologyd_private {
 };
 
 
-int topologyd_init(void **priv, void *user_opts);
-int topologyd_exit(void *priv);
-void topologyd_run(void *priv);
+int hostmngr_init(void **priv, void *user_opts);
+int hostmngr_exit(void *priv);
+void hostmngr_run(void *priv);
 
-int topologyd_get_known_neighbors(struct topologyd_private *priv, char *ifname);
+int hostmngr_get_known_neighbors(struct hostmngr_private *priv, char *ifname);
 int topology_get_neigh_hostname(struct neigh_queue *q, uint8_t *macaddr);
 
-int topologyd_register_misc_events(struct topologyd_private *priv);
-int topologyd_unregister_misc_events(struct topologyd_private *priv);
+int hostmngr_register_misc_events(struct hostmngr_private *priv);
+int hostmngr_unregister_misc_events(struct hostmngr_private *priv);
 
-int topologyd_register_nlevents(struct topologyd_private *priv);
-void topologyd_unregister_nlevents(struct topologyd_private *priv);
+int hostmngr_register_nlevents(struct hostmngr_private *priv);
+void hostmngr_unregister_nlevents(struct hostmngr_private *priv);
 
 
 uint32_t lookup_object(void *bus, const char *objname);
-int topologyd_get_1905_topology(struct topologyd_private *p);
-int topologyd_get_interface_network(struct topologyd_private *priv);
-int topologyd_publish_object(struct topologyd_private *p, const char *objname);
-int topologyd_remove_object(struct topologyd_private *p);
-int topologyd_register_local_events(struct topologyd_private *p);
-int topologyd_unregister_local_events(struct topologyd_private *p);
+int hostmngr_get_1905_topology(struct hostmngr_private *p);
+int hostmngr_get_interface_network(struct hostmngr_private *priv);
+int hostmngr_publish_object(struct hostmngr_private *p, const char *objname);
+int hostmngr_remove_object(struct hostmngr_private *p);
+int hostmngr_register_local_events(struct hostmngr_private *p);
+int hostmngr_unregister_local_events(struct hostmngr_private *p);
 
 
 
@@ -314,21 +314,21 @@ static inline struct node *topology_get_selfdevice(struct topology_datamodel *dm
 }
 
 
-char *topology_brport_to_ifname(struct topologyd_private *priv, uint16_t brport);
-struct local_interface *topologyd_ifname_to_interface(struct topologyd_private *priv, const char *ifname);
-char *topology_ifname_to_network(struct topologyd_private *priv, const char *ifname);
+char *topology_brport_to_ifname(struct hostmngr_private *priv, uint16_t brport);
+struct local_interface *hostmngr_ifname_to_interface(struct hostmngr_private *priv, const char *ifname);
+char *topology_ifname_to_network(struct hostmngr_private *priv, const char *ifname);
 
-int topology_handle_ethport_carrier_off(struct topologyd_private *priv, const char *ifname);
-int topology_handle_ethport_carrier_on(struct topologyd_private *priv, const char *ifname);
+int topology_handle_ethport_carrier_off(struct hostmngr_private *priv, const char *ifname);
+int topology_handle_ethport_carrier_on(struct hostmngr_private *priv, const char *ifname);
 
 struct node *alloc_node(uint8_t *macaddr);
 void free_node(struct node *n);
-int add_node(struct topologyd_private *priv, struct list_head *list, uint8_t *macaddr, bool is1905);
-int del_node(struct topologyd_private *priv, struct list_head *list, uint8_t *macaddr);
-struct node *lookup_node(struct topologyd_private *priv, struct list_head *list, uint8_t *macaddr);
+int add_node(struct hostmngr_private *priv, struct list_head *list, uint8_t *macaddr, bool is1905);
+int del_node(struct hostmngr_private *priv, struct list_head *list, uint8_t *macaddr);
+struct node *lookup_node(struct hostmngr_private *priv, struct list_head *list, uint8_t *macaddr);
 
 
-int nfct_get_entries_nolo(struct topologyd_private *priv);
+int nfct_get_entries_nolo(struct hostmngr_private *priv);
 
 
 int neigh_history_entry_add(void *priv, struct neigh_history_entry *he);

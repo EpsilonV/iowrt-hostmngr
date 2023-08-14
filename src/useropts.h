@@ -1,5 +1,5 @@
 /*
- * useropts.h - user options while starting topologyd.
+ * useropts.h - user options while starting hostmngr.
  *
  * Copyright (C) 2023 IOPSYS Software Solutions AB. All rights reserved.
  *
@@ -20,7 +20,7 @@
 #define MAX_ZONES                     8
 #define MAX_IFNAMES                   8
 
-struct topologyd_useropts {
+struct hostmngr_useropts {
 	const char *ubus_sockpath;
 	const char *pidfile;
 	const char *objname;

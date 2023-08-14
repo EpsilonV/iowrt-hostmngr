@@ -84,7 +84,7 @@ struct neigh_history_entry *neigh_history_lookup(void *nq, uint8_t *macaddr)
 static void neigh_history_entry_delete(struct neigh_history_entry *e)
 {
 	if (e) {
-		struct topologyd_private *priv = e->priv;
+		struct hostmngr_private *priv = e->priv;
 		int idx;
 
 		dbg("Removing history entry " MACFMT"\n", MAC2STR(e->macaddr));
@@ -153,7 +153,7 @@ struct neigh_history_entry *neigh_history_entry_create(void *priv,
 #if 0
 int neigh_history_entry_update_lastseen(void *priv, uint8_t *macaddr)
 {
-	struct topologyd_private *p = (struct topologyd_private *)priv;
+	struct hostmngr_private *p = (struct hostmngr_private *)priv;
 	struct neigh_history_entry *e = NULL;
 
 	e = neigh_history_lookup(&p->neigh_q, macaddr);
@@ -166,7 +166,7 @@ int neigh_history_entry_update_lastseen(void *priv, uint8_t *macaddr)
 
 int neigh_history_enqueue(void *priv, struct neigh_entry *n, uint32_t timeout)
 {
-	struct topologyd_private *p = (struct topologyd_private *)priv;
+	struct hostmngr_private *p = (struct hostmngr_private *)priv;
 	struct neigh_history_entry *he = NULL;
 
 
@@ -221,7 +221,7 @@ int neigh_history_enqueue(void *priv, struct neigh_entry *n, uint32_t timeout)
 /* This function is only for loading history cache from file */
 int neigh_history_entry_add(void *priv, struct neigh_history_entry *he)
 {
-	struct topologyd_private *p = (struct topologyd_private *)priv;
+	struct hostmngr_private *p = (struct hostmngr_private *)priv;
 	struct neigh_history_entry *e = NULL;
 	int key = neigh_hash(he->macaddr);
 
@@ -254,7 +254,7 @@ int neigh_history_entry_add(void *priv, struct neigh_history_entry *he)
 
 int neigh_history_dequeue(void *priv, uint8_t *macaddr)
 {
-	struct topologyd_private *p = (struct topologyd_private *)priv;
+	struct hostmngr_private *p = (struct hostmngr_private *)priv;
 	struct neigh_history_entry *e = NULL;
 
 
@@ -335,7 +335,7 @@ static void neigh_entry_delete(struct neigh_entry *e)
 {
 	if (e) {
 		struct neigh_history_entry *he;
-		struct topologyd_private *priv = (struct topologyd_private *)e->priv;
+		struct hostmngr_private *priv = (struct hostmngr_private *)e->priv;
 
 		dbg("Sync history for " MACFMT" before delete\n", MAC2STR(e->macaddr));
 		he = neigh_history_lookup(&priv->neigh_q, e->macaddr);
@@ -396,7 +396,7 @@ static void neigh_entry_ageout(struct neigh_queue *st, struct hlist_head *head,
 	struct hlist_node *tmp;
 	struct timeval now = { 0 };
 	struct timeval new_next_tmo = { 0 };
-	//struct topologyd_private *priv = container_of(st, struct topologyd_private, neigh_q);
+	//struct hostmngr_private *priv = container_of(st, struct hostmngr_private, neigh_q);
 
 
 	getcurrtime(&now);
@@ -503,7 +503,7 @@ struct neigh_entry *neigh_lookup(void *nq, uint8_t *macaddr)
 
 struct neigh_entry *neigh_lookup_by_ipaddr(void *priv, struct ip_address *ip)
 {
-	struct topologyd_private *p = (struct topologyd_private *)priv;
+	struct hostmngr_private *p = (struct hostmngr_private *)priv;
 	uint32_t key = ipaddr_hash(ip);
 	struct neigh_ip_entry *e = NULL;
 
@@ -519,7 +519,7 @@ struct neigh_entry *neigh_lookup_by_ipaddr(void *priv, struct ip_address *ip)
 
 int neigh_update_ip_entry_stats(void *priv, struct ip_address *ip, struct neigh_entry *n)
 {
-	struct topologyd_private *p = (struct topologyd_private *)priv;
+	struct hostmngr_private *p = (struct hostmngr_private *)priv;
 	struct neigh_ip_entry *e = NULL;
 	uint32_t key;
 
@@ -544,7 +544,7 @@ int neigh_update_ip_entry_stats(void *priv, struct ip_address *ip, struct neigh_
 
 int neigh_flush_ip_entry_stats(void *priv, struct ip_address *ip)
 {
-	struct topologyd_private *p = (struct topologyd_private *)priv;
+	struct hostmngr_private *p = (struct hostmngr_private *)priv;
 	struct neigh_ip_entry *e = NULL;
 	uint32_t key;
 
@@ -804,7 +804,7 @@ bool is_neigh_1905(void *nq, uint8_t *macaddr)
 
 int neigh_is_wifi_type(void *priv, uint8_t *macaddr)
 {
-	struct topologyd_private *p = (struct topologyd_private *)priv;
+	struct hostmngr_private *p = (struct hostmngr_private *)priv;
 	struct local_interface *iface;
 
 
@@ -839,12 +839,12 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 				  void *cookie)
 {
 	struct neigh_queue *q = (struct neigh_queue *)nq;
-	struct topologyd_private *priv;
+	struct hostmngr_private *priv;
 	struct neigh_entry *e = NULL;
 	struct timeval tsp = { 0 };
 
 
-	priv = container_of(q, struct topologyd_private, neigh_q);
+	priv = container_of(q, struct hostmngr_private, neigh_q);
 	dbg("%s: priv = %p\n", __func__, priv);
 	getcurrtime(&tsp);
 
@@ -1005,7 +1005,7 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 
 void neigh_unlink_flowtable(void *priv, struct ip_address *ip4)
 {
-	struct topologyd_private *p = (struct topologyd_private *)priv;
+	struct hostmngr_private *p = (struct hostmngr_private *)priv;
 	struct neigh_ip_entry *n = NULL;
 	struct neigh_flow_table *ft;
 	struct hlist_node *tmp;
@@ -1029,7 +1029,7 @@ void neigh_unlink_flowtable(void *priv, struct ip_address *ip4)
 
 static int neigh_delete(struct neigh_entry *e)
 {
-	struct topologyd_private *priv = e->priv;
+	struct hostmngr_private *priv = e->priv;
 	struct neigh_entry *n = NULL;
 	struct hlist_node *tmp;
 	struct neigh_queue *q;

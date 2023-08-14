@@ -272,7 +272,7 @@ struct neigh_flow_entry *neigh_flow_lookup2(void *nfq,
 
 struct neigh_ip_entry *neigh_ip_entry_lookup(void *priv, struct ip_address *ip)
 {
-	struct topologyd_private *p = (struct topologyd_private *)priv;
+	struct hostmngr_private *p = (struct hostmngr_private *)priv;
 	struct neigh_ip_entry *e = NULL;
 	uint32_t key;
 
@@ -302,7 +302,7 @@ struct neigh_ip_entry *neigh_ip_entry_lookup2(void *priv, struct ip_address *ip)
 	if (!priv || !ip)
 		return NULL;
 
-	ft = &((struct topologyd_private *)priv)->nftable;
+	ft = &((struct hostmngr_private *)priv)->nftable;
 	key = ipaddr_hash(ip);
 	hlist_for_each_entry(e, &ft->iptable[key], iphlist) {
 		if (ipaddr_equal(&e->ip, ip)) {
@@ -380,7 +380,7 @@ static struct event_socket ct_event = {
 static int nfct_cb(enum nf_conntrack_msg_type type, struct nf_conntrack *ct,
 		   void *data)
 {
-	struct topologyd_private *priv = (struct topologyd_private *)data;
+	struct hostmngr_private *priv = (struct hostmngr_private *)data;
 	struct nfct_attr_grp_ctrs cnto = {0};
 	struct nfct_attr_grp_ctrs cntr = {0};
 	struct nfct_attr_grp_ipv4 ip4 = {0};
@@ -544,7 +544,7 @@ static void ct_receive_nlevents(struct uloop_fd *u, unsigned int events)
 	}
 }
 
-int nfct_get_entries_nolo(struct topologyd_private *priv)
+int nfct_get_entries_nolo(struct hostmngr_private *priv)
 {
 	struct nfct_filter_ipv4 filter_ipv4 = {
 		.addr = ntohl(inet_addr("127.0.0.1")),

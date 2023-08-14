@@ -45,7 +45,7 @@ static void print_version(void)
 
 int main(int argc, char **argv)
 {
-	struct topologyd_useropts opts = {
+	struct hostmngr_useropts opts = {
 		.ubus_sockpath = NULL,
 		.pidfile = HOSTMNGR_PIDFILE,
 		.objname = HOSTS_OBJECT,

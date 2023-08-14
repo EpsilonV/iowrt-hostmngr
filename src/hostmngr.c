@@ -46,7 +46,7 @@
 
 static int signal_pending;
 
-static void topologyd_sighandler(int sig)
+static void hostmngr_sighandler(int sig)
 {
 	signal_pending = sig;
 }
@@ -160,12 +160,12 @@ int enum_interfaces(struct list_head *head, int *num)
 	return 0;
 }
 
-int topology_enumerate_interfaces(struct topologyd_private *priv)
+int topology_enumerate_interfaces(struct hostmngr_private *priv)
 {
 	return enum_interfaces(&priv->iflist, &priv->num_local_interfaces);
 }
 
-static void topology_init_interface_private(struct topologyd_private *priv)
+static void topology_init_interface_private(struct hostmngr_private *priv)
 {
 	struct local_interface *e;
 
@@ -182,7 +182,7 @@ static void topology_init_interface_private(struct topologyd_private *priv)
 	}
 }
 
-void topology_print_interfaces(struct topologyd_private *priv)
+void topology_print_interfaces(struct hostmngr_private *priv)
 {
 	struct local_interface *e;
 	int i = 0;
@@ -198,7 +198,7 @@ void topology_print_interfaces(struct topologyd_private *priv)
 }
 
 #if 0
-int topology_enumerate_interfaces_in_zone(struct topologyd_private *priv,
+int topology_enumerate_interfaces_in_zone(struct hostmngr_private *priv,
 					  const char *zone, char *iflist,
 					  int *num)
 {
@@ -207,7 +207,7 @@ int topology_enumerate_interfaces_in_zone(struct topologyd_private *priv,
 #endif
 
 
-int topology_include_interface(struct topologyd_private *priv, const char *ifname)
+int topology_include_interface(struct hostmngr_private *priv, const char *ifname)
 {
 	struct local_interface *e;
 
@@ -243,9 +243,9 @@ int topology_include_interface(struct topologyd_private *priv, const char *ifnam
 	return 0;
 }
 
-int topology_exclude_interfaces(struct topologyd_private *priv, void *useropts)
+int topology_exclude_interfaces(struct hostmngr_private *priv, void *useropts)
 {
-	struct topologyd_useropts *uopts = (struct topologyd_useropts *)useropts;
+	struct hostmngr_useropts *uopts = (struct hostmngr_useropts *)useropts;
 	struct local_interface *e;
 	int i;
 
@@ -267,7 +267,7 @@ int topology_exclude_interfaces(struct topologyd_private *priv, void *useropts)
 	return 0;
 }
 
-int topology_get_interface_neighbors(struct topologyd_private *priv)
+int topology_get_interface_neighbors(struct hostmngr_private *priv)
 {
 	struct local_interface *e;
 
@@ -278,7 +278,7 @@ int topology_get_interface_neighbors(struct topologyd_private *priv)
 		if (e->exclude || hwaddr_is_zero(e->macaddr))
 			continue;
 
-		topologyd_get_known_neighbors(priv, e->ifname);
+		hostmngr_get_known_neighbors(priv, e->ifname);
 	}
 
 	return 0;
@@ -349,7 +349,7 @@ out:
 	return ret;
 }
 
-void topology_update_hostname_of_neighbors(struct topologyd_private *priv,
+void topology_update_hostname_of_neighbors(struct hostmngr_private *priv,
 					   void *dhclients, int num)
 {
 	struct dhcp_clients {
@@ -389,7 +389,7 @@ void topology_update_hostname_of_neighbors(struct topologyd_private *priv,
 
 int topology_get_neigh_hostname(struct neigh_queue *q, uint8_t *macaddr)
 {
-	struct topologyd_private *priv = container_of(q, struct topologyd_private, neigh_q);	//TODO:
+	struct hostmngr_private *priv = container_of(q, struct hostmngr_private, neigh_q);	//TODO:
 	struct dhcp_clients {
 		uint8_t macaddr[6];
 		char ipv4[24];
@@ -439,7 +439,7 @@ int topology_get_neigh_hostname(struct neigh_queue *q, uint8_t *macaddr)
 	return ret;
 }
 
-int topology_get_neighbors_hostname(struct topologyd_private *priv)
+int topology_get_neighbors_hostname(struct hostmngr_private *priv)
 {
 	void *entries = NULL;
 	int num = 0;
@@ -454,7 +454,7 @@ int topology_get_neighbors_hostname(struct topologyd_private *priv)
 	return 0;
 }
 
-int topology_register_notifier_file(struct topologyd_private *priv, const char *filename)
+int topology_register_notifier_file(struct hostmngr_private *priv, const char *filename)
 {
 #if 0	//TODO
 	int wd;
@@ -512,7 +512,7 @@ static void recv_arp_cb(struct uloop_fd *u, unsigned int events)
 
 		eh = (struct ethhdr *)buf;
 		if (ntohs(eh->h_proto) == ETH_P_ARP) {
-			struct topologyd_private *priv = (struct topologyd_private *)iface->priv;
+			struct hostmngr_private *priv = (struct hostmngr_private *)iface->priv;
 
 			err("ARP received from " MACFMT"\n", MAC2STR(eh->h_source));
 			if (!iface->is_brif || !iface->nomaster)
@@ -574,7 +574,7 @@ void topology_unregister_arp_sock(struct arp_sock *arpsk)
 	}
 }
 
-char *topology_brport_to_ifname(struct topologyd_private *priv, uint16_t brport)
+char *topology_brport_to_ifname(struct hostmngr_private *priv, uint16_t brport)
 {
 	struct local_interface *iface;
 
@@ -589,7 +589,7 @@ char *topology_brport_to_ifname(struct topologyd_private *priv, uint16_t brport)
 	return NULL;
 }
 
-struct local_interface *topology_get_master_interface(struct topologyd_private *priv,
+struct local_interface *topology_get_master_interface(struct hostmngr_private *priv,
 						      int ifindex)
 {
 	struct local_interface *iface;
@@ -605,7 +605,7 @@ struct local_interface *topology_get_master_interface(struct topologyd_private *
 	return NULL;
 }
 
-struct local_interface *topologyd_ifname_to_interface(struct topologyd_private *priv,
+struct local_interface *hostmngr_ifname_to_interface(struct hostmngr_private *priv,
 						      const char *ifname)
 {
 	struct local_interface *iface;
@@ -625,7 +625,7 @@ struct local_interface *topologyd_ifname_to_interface(struct topologyd_private *
 	return NULL;
 }
 
-char *topology_ifname_to_network(struct topologyd_private *priv, const char *ifname)
+char *topology_ifname_to_network(struct hostmngr_private *priv, const char *ifname)
 {
 	struct local_interface *iface, *mif;
 
@@ -640,7 +640,7 @@ char *topology_ifname_to_network(struct topologyd_private *priv, const char *ifn
 			char master[16] = {0};
 
 			if_indextoname(iface->br_ifindex, master);
-			mif = topologyd_ifname_to_interface(priv, master);
+			mif = hostmngr_ifname_to_interface(priv, master);
 			if (mif)
 				return mif->network;
 		}
@@ -651,7 +651,7 @@ char *topology_ifname_to_network(struct topologyd_private *priv, const char *ifn
 	return NULL;
 }
 
-int topology_handle_ethport_carrier_off(struct topologyd_private *priv,
+int topology_handle_ethport_carrier_off(struct hostmngr_private *priv,
 					const char *ifname)
 {
 	if (!priv || !ifname)
@@ -661,7 +661,7 @@ int topology_handle_ethport_carrier_off(struct topologyd_private *priv,
 	return 0;
 }
 
-int topology_handle_ethport_carrier_on(struct topologyd_private *priv,
+int topology_handle_ethport_carrier_on(struct hostmngr_private *priv,
 				       const char *ifname)
 {
 	if (!priv || !ifname)
@@ -673,7 +673,7 @@ int topology_handle_ethport_carrier_on(struct topologyd_private *priv,
 
 void heartbeat_timer_cb(atimer_t *t)
 {
-	struct topologyd_private *p = container_of(t, struct topologyd_private, hbtimer);
+	struct hostmngr_private *p = container_of(t, struct hostmngr_private, hbtimer);
 
 	UNUSED(p);
 	switch (signal_pending) {
@@ -690,20 +690,20 @@ void heartbeat_timer_cb(atimer_t *t)
 
 void topology_timer_cb(atimer_t *t)
 {
-	//struct topologyd_private *p = container_of(t, struct topologyd_private, topotimer);
+	//struct hostmngr_private *p = container_of(t, struct hostmngr_private, topotimer);
 
 	timer_set(t, 60000);
 }
 
-static void topologyd_periodic_refresh(atimer_t *t)
+static void hostmngr_periodic_refresh(atimer_t *t)
 {
-	struct topologyd_private *p = container_of(t, struct topologyd_private, refreshtimer);
+	struct hostmngr_private *p = container_of(t, struct hostmngr_private, refreshtimer);
 
-	topologyd_get_1905_topology(p);
+	hostmngr_get_1905_topology(p);
 	timer_set(t, 5000);
 }
 
-int topologyd_init_private(struct topologyd_private *priv, void *useropts)
+int hostmngr_init_private(struct hostmngr_private *priv, void *useropts)
 {
 	int ret;
 
@@ -731,7 +731,7 @@ int topologyd_init_private(struct topologyd_private *priv, void *useropts)
 	topology_include_interface(priv, DEFAULT_LAN_IFNAME);
 	topology_exclude_interfaces(priv, useropts);
 	topology_init_interface_private(priv);
-	topologyd_get_interface_network(priv);
+	hostmngr_get_interface_network(priv);
 
 	neigh_queue_init(&priv->neigh_q);
 
@@ -749,7 +749,7 @@ int topologyd_init_private(struct topologyd_private *priv, void *useropts)
 	return ret;
 }
 
-void topologyd_exit_private(struct topologyd_private *priv)
+void hostmngr_exit_private(struct hostmngr_private *priv)
 {
 
 	neigh_queue_free(&priv->neigh_q);
@@ -762,19 +762,19 @@ void topologyd_exit_private(struct topologyd_private *priv)
 	return;
 }
 
-int topologyd_init(void **priv, void *opts)
+int hostmngr_init(void **priv, void *opts)
 {
-	struct topologyd_useropts *uopts = (struct topologyd_useropts *)opts;
-	struct topologyd_private *p;
+	struct hostmngr_useropts *uopts = (struct hostmngr_useropts *)opts;
+	struct hostmngr_private *p;
 	int ret;
 
 
-	set_sighandler(SIGUSR2, topologyd_sighandler);
+	set_sighandler(SIGUSR2, hostmngr_sighandler);
 	set_sighandler(SIGPIPE, SIG_IGN);
 	/* and SIGINT/SIGTERM handlers from uloop cancel uloop */
 
 	*priv = NULL;
-	p = calloc(1, sizeof(struct topologyd_private));
+	p = calloc(1, sizeof(struct hostmngr_private));
 	if (!p)
 		return -1;
 
@@ -795,25 +795,25 @@ int topologyd_init(void **priv, void *opts)
 	}
 	hostmngr_dump_config(&p->cfg);
 
-	ret = topologyd_init_private(p, opts);
+	ret = hostmngr_init_private(p, opts);
 	if (ret)
 		goto out_err;
 
-	ret = topologyd_publish_object(p, uopts->objname);
+	ret = hostmngr_publish_object(p, uopts->objname);
 	if (ret)
 		goto out_err;
 
-	ret = topologyd_register_local_events(p);
+	ret = hostmngr_register_local_events(p);
 	if (ret)
 		goto out_err;
 
-	ret = topologyd_register_nlevents(p);
+	ret = hostmngr_register_nlevents(p);
 	if (ret)
 		goto out_err;
 
 	timer_init(&p->hbtimer, heartbeat_timer_cb);
 	timer_init(&p->topotimer, topology_timer_cb);
-	timer_init(&p->refreshtimer, topologyd_periodic_refresh);
+	timer_init(&p->refreshtimer, hostmngr_periodic_refresh);
 
 	timer_set(&p->hbtimer, 1000);
 	timer_set(&p->topotimer, 1500);
@@ -828,16 +828,16 @@ out_err:
 	return -1;
 }
 
-void topologyd_run(void *handle)
+void hostmngr_run(void *handle)
 {
 	UNUSED(handle);
 
 	uloop_run();
 }
 
-int topologyd_exit(void *handle)
+int hostmngr_exit(void *handle)
 {
-	struct topologyd_private *priv = (struct topologyd_private *)handle;
+	struct hostmngr_private *priv = (struct hostmngr_private *)handle;
 
 	if (!priv)
 		return 0;
@@ -846,23 +846,23 @@ int topologyd_exit(void *handle)
 	timer_del(&priv->hbtimer);
 	timer_del(&priv->refreshtimer);
 
-	topologyd_unregister_local_events(priv);
-	topologyd_unregister_nlevents(priv);
+	hostmngr_unregister_local_events(priv);
+	hostmngr_unregister_nlevents(priv);
 
-	topologyd_remove_object(priv);
-	topologyd_exit_private(priv);
-	//topologyd_config_free(&priv->cfg);
+	hostmngr_remove_object(priv);
+	hostmngr_exit_private(priv);
+	//hostmngr_config_free(&priv->cfg);
 
 	ubus_free(priv->bus);
 	uloop_done();
 	free(priv);
-	dbg("topologyd_exit\n");
+	dbg("hostmngr_exit\n");
 	return 0;
 }
 
 int hostmngr_main(void *useropts)
 {
-	struct topologyd_useropts *opts = (struct topologyd_useropts *)useropts;
+	struct hostmngr_useropts *opts = (struct hostmngr_useropts *)useropts;
 	void *ctx;
 	int ret;
 
@@ -872,14 +872,14 @@ int hostmngr_main(void *useropts)
 
 	start_logging(opts);
 
-	ret = topologyd_init(&ctx, opts);
+	ret = hostmngr_init(&ctx, opts);
 	if (ret) {
 		err("%s : Failed to init.\n", HOSTS_OBJECT);
 		return -1;
 	}
 
-	topologyd_run(ctx);
-	topologyd_exit(ctx);
+	hostmngr_run(ctx);
+	hostmngr_exit(ctx);
 
 	stop_logging();
 

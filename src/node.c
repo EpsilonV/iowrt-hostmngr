@@ -82,7 +82,7 @@ void free_node(struct node *n)
 	list_flush(&n->iflist, struct node_interface, list);
 }
 
-int add_node(struct topologyd_private *priv, struct list_head *list,
+int add_node(struct hostmngr_private *priv, struct list_head *list,
 	     uint8_t *macaddr, bool is1905)
 {
 	struct node *n;
@@ -99,7 +99,7 @@ int add_node(struct topologyd_private *priv, struct list_head *list,
 	return 0;
 }
 
-int del_node(struct topologyd_private *priv, struct list_head *list,
+int del_node(struct hostmngr_private *priv, struct list_head *list,
 	     uint8_t *macaddr)
 {
 	struct node *n, *tmp;
@@ -115,7 +115,7 @@ int del_node(struct topologyd_private *priv, struct list_head *list,
 	return -1;
 }
 
-struct node *lookup_node(struct topologyd_private *priv, struct list_head *list,
+struct node *lookup_node(struct hostmngr_private *priv, struct list_head *list,
 			 uint8_t *macaddr)
 {
 	struct node *n;

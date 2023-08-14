@@ -37,7 +37,7 @@ static const int syslog_level[] = { LOG_ERR, LOG_WARNING, LOG_INFO, LOG_DEBUG };
 
 void start_logging(void *args)
 {
-	struct topologyd_useropts *opts = args;
+	struct hostmngr_useropts *opts = args;
 
 
 	syslogging = opts->syslogging;

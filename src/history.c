@@ -58,7 +58,7 @@ int neigh_history_add_entry_json(struct json_object *jarray,
 
 int neigh_history_store_to_json_file(void *priv, const char *file)
 {
-	struct topologyd_private *p = (struct topologyd_private *)priv;
+	struct hostmngr_private *p = (struct hostmngr_private *)priv;
 	struct neigh_queue *q = &p->neigh_q;
 	struct json_object *jo, *jarray;
 	int ret = 0;

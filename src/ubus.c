@@ -98,14 +98,14 @@ uint32_t lookup_object(void *bus, const char *objname)
 	return id;
 }
 
-static void topologyd_1905topology_cb(struct ubus_request *req, int mtype,
+static void hostmngr_1905topology_cb(struct ubus_request *req, int mtype,
 				      struct blob_attr *msg)
 {
 	const struct blobmsg_policy attrs[2] = {
 		[0] = { .name = "num_nodes", .type = BLOBMSG_TYPE_INT32 },
 		[1] = { .name = "nodes", .type = BLOBMSG_TYPE_ARRAY },
 	};
-	struct topologyd_private *priv;
+	struct hostmngr_private *priv;
 	struct blob_attr *tb[2];
 	struct blob_attr *cur;
 	int num_nodes, num_tb1;
@@ -254,7 +254,7 @@ static void topologyd_1905topology_cb(struct ubus_request *req, int mtype,
 
 }
 
-int topologyd_get_1905_topology(struct topologyd_private *p)
+int hostmngr_get_1905_topology(struct hostmngr_private *p)
 {
 	struct blob_buf bb;
 	int ret;
@@ -263,7 +263,7 @@ int topologyd_get_1905_topology(struct topologyd_private *p)
 	memset(&bb, 0, sizeof(struct blob_buf));
 	blob_buf_init(&bb, 0);
 	ret = ubus_invoke(p->bus, p->i1905_topology, "show", bb.head,
-			  topologyd_1905topology_cb, p, 2000);
+			  hostmngr_1905topology_cb, p, 2000);
 	if (ret) {
 		//dbg("Failed 'ieee1905.topology show' (ret = %s)\n",
 		//	ubus_strerror(ret));
@@ -273,14 +273,14 @@ int topologyd_get_1905_topology(struct topologyd_private *p)
 	return ret;
 }
 
-static void topologyd_network_interface_dump_cb(struct ubus_request *req,
+static void hostmngr_network_interface_dump_cb(struct ubus_request *req,
 						int mtype,
 						struct blob_attr *msg)
 {
 	const struct blobmsg_policy attrs[1] = {
 		[0] = { .name = "interface", .type = BLOBMSG_TYPE_ARRAY },
 	};
-	struct topologyd_private *priv;
+	struct hostmngr_private *priv;
 	struct blob_attr *tb[1];
 	struct blob_attr *cur;
 	int rem;
@@ -317,7 +317,7 @@ static void topologyd_network_interface_dump_cb(struct ubus_request *req,
 		strncpy(device, blobmsg_data(tbn[1]), sizeof(device) - 1);
 		dbg("%s: interface = %s, device = %s\n", __func__, interface, device);
 
-		iface = topologyd_ifname_to_interface(priv, device);
+		iface = hostmngr_ifname_to_interface(priv, device);
 		if (iface) {
 			memset(iface->network, 0, sizeof(iface->network));
 			strncpy(iface->network, interface, strlen(interface));
@@ -325,7 +325,7 @@ static void topologyd_network_interface_dump_cb(struct ubus_request *req,
 	}
 }
 
-int topologyd_get_interface_network(struct topologyd_private *priv)
+int hostmngr_get_interface_network(struct hostmngr_private *priv)
 {
 	const char *net_objname = "network.interface";
 	struct blob_buf bb;
@@ -340,27 +340,27 @@ int topologyd_get_interface_network(struct topologyd_private *priv)
 	memset(&bb, 0, sizeof(struct blob_buf));
 	blob_buf_init(&bb, 0);
 	ret = ubus_invoke(priv->bus, id, "dump", bb.head,
-			  topologyd_network_interface_dump_cb, priv, 2000);
+			  hostmngr_network_interface_dump_cb, priv, 2000);
 
 	blob_buf_free(&bb);
 	return ret;
 }
 
-int topologyd_ubus_neighbors(struct ubus_context *ctx, struct ubus_object *obj,
+int hostmngr_ubus_neighbors(struct ubus_context *ctx, struct ubus_object *obj,
 			struct ubus_request_data *req, const char *method,
 			struct blob_attr *msg)
 {
-	//struct topologyd_private *p = container_of(obj, struct i1905_private, obj);
+	//struct hostmngr_private *p = container_of(obj, struct i1905_private, obj);
 	int ret = 0;
 
 	return ret;
 }
 
-int topologyd_ubus_show_arptable(struct ubus_context *ctx, struct ubus_object *obj,
+int hostmngr_ubus_show_arptable(struct ubus_context *ctx, struct ubus_object *obj,
 			     struct ubus_request_data *req, const char *method,
 			     struct blob_attr *msg)
 {
-	struct topologyd_private *p = container_of(obj, struct topologyd_private, obj);
+	struct hostmngr_private *p = container_of(obj, struct hostmngr_private, obj);
 	struct neigh_queue *q = &p->neigh_q;
 	struct blob_buf bb;
 	void *a, *aa;
@@ -406,11 +406,11 @@ int topologyd_ubus_show_arptable(struct ubus_context *ctx, struct ubus_object *o
 	return 0;
 }
 
-int topologyd_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
+int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			     struct ubus_request_data *req, const char *method,
 			     struct blob_attr *msg)
 {
-	struct topologyd_private *p = container_of(obj, struct topologyd_private, obj);
+	struct hostmngr_private *p = container_of(obj, struct hostmngr_private, obj);
 	struct neigh_queue *q = &p->neigh_q;
 	struct blob_buf bb;
 	void *a, *aa, *aaa;
@@ -519,11 +519,11 @@ int topologyd_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 	return 0;
 }
 
-int topologyd_ubus_show_history(struct ubus_context *ctx, struct ubus_object *obj,
+int hostmngr_ubus_show_history(struct ubus_context *ctx, struct ubus_object *obj,
 				struct ubus_request_data *req, const char *method,
 				struct blob_attr *msg)
 {
-	struct topologyd_private *p = container_of(obj, struct topologyd_private, obj);
+	struct hostmngr_private *p = container_of(obj, struct hostmngr_private, obj);
 	struct neigh_queue *q = &p->neigh_q;
 	time_t now = time(NULL);
 	struct blob_buf bb;
@@ -582,11 +582,11 @@ int topologyd_ubus_show_history(struct ubus_context *ctx, struct ubus_object *ob
 	return 0;
 }
 
-int topologyd_ubus_debug_output(struct ubus_context *ctx, struct ubus_object *obj,
+int hostmngr_ubus_debug_output(struct ubus_context *ctx, struct ubus_object *obj,
 			     struct ubus_request_data *req, const char *method,
 			     struct blob_attr *msg)
 {
-	struct topologyd_private *p = container_of(obj, struct topologyd_private, obj);
+	struct hostmngr_private *p = container_of(obj, struct hostmngr_private, obj);
 	struct neigh_queue *q = &p->neigh_q;
 	struct neigh_flow_table *ft = &p->nftable;
 	struct blob_buf bb;
@@ -698,17 +698,17 @@ int topologyd_ubus_debug_output(struct ubus_context *ctx, struct ubus_object *ob
 	return 0;
 }
 
-int topologyd_publish_object(struct topologyd_private *p, const char *objname)
+int hostmngr_publish_object(struct hostmngr_private *p, const char *objname)
 {
 	struct ubus_object_type *obj_type;
 	struct ubus_method *obj_methods;
 	struct ubus_object *obj;
 	struct ubus_method m[5] = {
-		UBUS_METHOD_NOARG("show", topologyd_ubus_show_hosts),
-		UBUS_METHOD_NOARG("history", topologyd_ubus_show_history),
-		UBUS_METHOD_NOARG("arptable", topologyd_ubus_show_arptable),
-		UBUS_METHOD_NOARG("neighbors", topologyd_ubus_neighbors),
-		UBUS_METHOD_NOARG("debug", topologyd_ubus_debug_output),
+		UBUS_METHOD_NOARG("show", hostmngr_ubus_show_hosts),
+		UBUS_METHOD_NOARG("history", hostmngr_ubus_show_history),
+		UBUS_METHOD_NOARG("arptable", hostmngr_ubus_show_arptable),
+		UBUS_METHOD_NOARG("neighbors", hostmngr_ubus_neighbors),
+		UBUS_METHOD_NOARG("debug", hostmngr_ubus_debug_output),
 	};
 	int num_methods = ARRAY_SIZE(m);
 	int ret;
@@ -762,7 +762,7 @@ int topologyd_publish_object(struct topologyd_private *p, const char *objname)
 	return 0;
 }
 
-int topologyd_remove_object(struct topologyd_private *p)
+int hostmngr_remove_object(struct hostmngr_private *p)
 {
 	if (p->bus) {
 		if (p->obj.id != OBJECT_INVALID) {
@@ -776,7 +776,7 @@ int topologyd_remove_object(struct topologyd_private *p)
 	return 0;
 }
 
-static void topologyd_wifi_sta_event_handler(struct topologyd_private *p,
+static void hostmngr_wifi_sta_event_handler(struct hostmngr_private *p,
 					 struct blob_attr *msg)
 {
 	char ifname[16] = {0}, event[16] = {0};
@@ -847,7 +847,7 @@ static void topologyd_wifi_sta_event_handler(struct topologyd_private *p,
 }
 
 #ifdef LINK_UPDOWN_UBUS_EVENT
-static void topologyd_ethport_event_handler(struct topologyd_private *p,
+static void hostmngr_ethport_event_handler(struct hostmngr_private *p,
 					struct blob_attr *msg)
 {
 	static const struct blobmsg_policy ev_attr[4] = {
@@ -879,18 +879,18 @@ static void topologyd_ethport_event_handler(struct topologyd_private *p,
 }
 #endif
 
-static void topologyd_local_event_handler(struct ubus_context *ctx,
+static void hostmngr_local_event_handler(struct ubus_context *ctx,
 				     struct ubus_event_handler *e,
 				     const char *type, struct blob_attr *msg)
 {
-	struct topologyd_private *p = container_of(e, struct topologyd_private, evh);
+	struct hostmngr_private *p = container_of(e, struct hostmngr_private, evh);
 	struct wifi_ev_handler {
 		const char *type;
-		void (*handler)(struct topologyd_private *, struct blob_attr *);
+		void (*handler)(struct hostmngr_private *, struct blob_attr *);
 	} evs[] = {
-		{ "wifi.sta", topologyd_wifi_sta_event_handler },
+		{ "wifi.sta", hostmngr_wifi_sta_event_handler },
 #ifdef LINK_UPDOWN_UBUS_EVENT
-		{ "ethport", topologyd_ethport_event_handler },
+		{ "ethport", hostmngr_ethport_event_handler },
 #endif
 	};
 	char *str;
@@ -912,21 +912,21 @@ static void topologyd_local_event_handler(struct ubus_context *ctx,
 	}
 }
 
-int topologyd_register_local_events(struct topologyd_private *p)
+int hostmngr_register_local_events(struct hostmngr_private *p)
 {
 	int ret;
 
 	if (!p || !p->bus)
 		return -1;
 
-	p->evh.cb = topologyd_local_event_handler;
+	p->evh.cb = hostmngr_local_event_handler;
 	ret = ubus_register_event_handler(p->bus, &p->evh, "ethport");
 	ret |= ubus_register_event_handler(p->bus, &p->evh, "wifi.*");
 
 	return ret;
 }
 
-int topologyd_unregister_local_events(struct topologyd_private *p)
+int hostmngr_unregister_local_events(struct hostmngr_private *p)
 {
 	if (p)
 		ubus_unregister_event_handler(p->bus, &p->evh);
