@@ -23,7 +23,7 @@
 #include "timer.h"
 #include "neigh.h"
 #include "wifi_api.h"
-#include "topology.h"
+#include "hostmngr.h"
 
 int neigh_history_add_entry_json(struct json_object *jarray,
 				 struct neigh_history_entry *he)

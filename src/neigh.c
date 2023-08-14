@@ -21,7 +21,7 @@
 #include "neigh.h"
 #include "wifi_api.h"
 
-#include "topology.h"
+#include "hostmngr.h"
 #include "lookup3_hash.h"
 
 
@@ -896,7 +896,7 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 			 * TODO: move to dhcp-lease table inotify cb.
 			 */
 			if (e->hostname[0] == '\0')
-				topology_get_neigh_hostname(q, e->macaddr);
+				hostmngr_get_neigh_hostname(q, e->macaddr);
 		}
 
 		if (ip) {

@@ -28,7 +28,7 @@
 #include "util.h"
 #include "timer.h"
 #include "neigh.h"
-#include "topology.h"
+#include "hostmngr.h"
 
 
 static void uci_add_option(struct uci_context *ctx, struct uci_package *p,

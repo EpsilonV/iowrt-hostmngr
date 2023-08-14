@@ -45,7 +45,7 @@
 #include "util.h"
 #include "timer.h"
 #include "neigh.h"
-#include "topology.h"
+#include "hostmngr.h"
 
 struct hostmngr_nlevent {
 	struct uloop_fd uloop;
@@ -164,7 +164,7 @@ int hostmngr_update_neigh_brport(struct hostmngr_private *priv, char *brname)
 			t->brport = fdbs[i].port;
 			char *ifname;
 
-			ifname = topology_brport_to_ifname(priv, fdbs[i].port);
+			ifname = hostmngr_brport_to_ifname(priv, fdbs[i].port);
 			if (ifname) {
 				memset(t->ifname, 0, 16);
 				strncpy(t->ifname, ifname, 16);
@@ -209,7 +209,7 @@ static int hostmngr_handle_neigh_tbl_change(struct hostmngr_private *priv, bool 
 
 	if (new) {
 		/* new neigh added */
-		topology_get_neigh_hostname(&priv->neigh_q, macaddr);
+		hostmngr_get_neigh_hostname(&priv->neigh_q, macaddr);
 
 		/* add/update history cache for this neigh */
 		neigh_history_enqueue(priv, new, NEIGH_HISTORY_AGEOUT_DEFAULT);
@@ -601,7 +601,7 @@ int hostmngr_get_known_neighbors(struct hostmngr_private *priv, char *ifname)
 					    NEIGH_AGEOUT_DEFAULT, NULL);
 			if (new) {
 				/* new neigh added */
-				ret = topology_get_neigh_hostname(&priv->neigh_q, hwaddr);  //TODO: cond
+				ret = hostmngr_get_neigh_hostname(&priv->neigh_q, hwaddr);  //TODO: cond
 
 				/* add/update history cache for this neigh */
 				neigh_history_enqueue(priv, new, NEIGH_HISTORY_AGEOUT_DEFAULT);

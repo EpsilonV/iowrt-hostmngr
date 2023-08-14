@@ -31,7 +31,7 @@
 #include "util.h"
 #include "timer.h"
 #include "neigh.h"
-#include "topology.h"
+#include "hostmngr.h"
 #include "lookup3_hash.h"
 
 

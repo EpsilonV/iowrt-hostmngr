@@ -1,5 +1,5 @@
 /*
- * topology.h - header file for topology and hosts information.
+ * hostmngr.h - header file for hostmngr and hosts information.
  *
  * Copyright (C) 2023 IOPSYS Software Solutions AB. All rights reserved.
  *
@@ -7,8 +7,8 @@
  *
  */
 
-#ifndef TOPOLOGY_H
-#define TOPOLOGY_H
+#ifndef HOSTMNGR_H
+#define HOSTMNGR_H
 
 
 struct arp_sock {
@@ -16,8 +16,8 @@ struct arp_sock {
 	void *priv;
 };
 
-int topology_register_arp_sock(const char *ifname, struct arp_sock *arpsk, void *priv);
-void topology_unregister_arp_sock(struct arp_sock *arpsk);
+int hostmngr_register_arp_sock(const char *ifname, struct arp_sock *arpsk, void *priv);
+void hostmngr_unregister_arp_sock(struct arp_sock *arpsk);
 
 
 struct i1905_metric {
@@ -252,7 +252,7 @@ struct node {
 	bool invalid;
 };
 
-struct topology_datamodel {
+struct hostmngr_datamodel {
 	uint32_t num_device;
 	struct list_head devlist;
 };
@@ -270,7 +270,7 @@ struct hostmngr_private {
 
 	struct neigh_flow_table nftable;
 
-	struct topology_datamodel net;
+	struct hostmngr_datamodel net;
 
 	bool use_ieee1905;
 	uint32_t i1905;
@@ -289,7 +289,7 @@ int hostmngr_exit(void *priv);
 void hostmngr_run(void *priv);
 
 int hostmngr_get_known_neighbors(struct hostmngr_private *priv, char *ifname);
-int topology_get_neigh_hostname(struct neigh_queue *q, uint8_t *macaddr);
+int hostmngr_get_neigh_hostname(struct neigh_queue *q, uint8_t *macaddr);
 
 int hostmngr_register_misc_events(struct hostmngr_private *priv);
 int hostmngr_unregister_misc_events(struct hostmngr_private *priv);
@@ -308,18 +308,18 @@ int hostmngr_unregister_local_events(struct hostmngr_private *p);
 
 
 
-static inline struct node *topology_get_selfdevice(struct topology_datamodel *dm)
+static inline struct node *hostmngr_get_selfdevice(struct hostmngr_datamodel *dm)
 {
 	return list_first_entry(&dm->devlist, struct node, list);
 }
 
 
-char *topology_brport_to_ifname(struct hostmngr_private *priv, uint16_t brport);
+char *hostmngr_brport_to_ifname(struct hostmngr_private *priv, uint16_t brport);
 struct local_interface *hostmngr_ifname_to_interface(struct hostmngr_private *priv, const char *ifname);
-char *topology_ifname_to_network(struct hostmngr_private *priv, const char *ifname);
+char *hostmngr_ifname_to_network(struct hostmngr_private *priv, const char *ifname);
 
-int topology_handle_ethport_carrier_off(struct hostmngr_private *priv, const char *ifname);
-int topology_handle_ethport_carrier_on(struct hostmngr_private *priv, const char *ifname);
+int hostmngr_handle_ethport_carrier_off(struct hostmngr_private *priv, const char *ifname);
+int hostmngr_handle_ethport_carrier_on(struct hostmngr_private *priv, const char *ifname);
 
 struct node *alloc_node(uint8_t *macaddr);
 void free_node(struct node *n);
@@ -337,4 +337,4 @@ int neigh_history_enqueue(void *priv, struct neigh_entry *e, uint32_t timeout);
 int neigh_history_load_from_json_file(void *priv, const char *file);
 int neigh_history_store_to_json_file(void *priv, const char *file);
 
-#endif /* TOPOLOGY_H */
+#endif /* HOSTMNGR_H */

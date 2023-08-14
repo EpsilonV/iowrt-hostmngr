@@ -33,7 +33,7 @@
 #include "debug.h"
 #include "timer.h"
 #include "neigh.h"
-#include "topology.h"
+#include "hostmngr.h"
 
 
 void ageout_node_cb(atimer_t *t)

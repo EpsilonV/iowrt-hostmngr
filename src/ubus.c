@@ -33,7 +33,7 @@
 #include "debug.h"
 #include "timer.h"
 #include "neigh.h"
-#include "topology.h"
+#include "hostmngr.h"
 
 
 static const char *l4proto_type2str(uint8_t l4proto)
@@ -390,7 +390,7 @@ int hostmngr_ubus_show_arptable(struct ubus_context *ctx, struct ubus_object *ob
 
 			brport = neigh_get_brport(q, e->macaddr);
 			if (brport != 0xffff) {
-				ifname = topology_brport_to_ifname(p, brport);
+				ifname = hostmngr_brport_to_ifname(p, brport);
 				if (ifname)
 					blobmsg_add_string(&bb, "ifname", ifname);
 			}
@@ -452,7 +452,7 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			leasetime_rem = e->leasetime ? e->leasetime - (unsigned long)time(NULL) : 0;
 			if (leasetime_rem < 0) {
 				leasetime_rem = 0;
-				topology_get_neigh_hostname(q, e->macaddr); //TODO: move to inotify cb
+				hostmngr_get_neigh_hostname(q, e->macaddr); //TODO: move to inotify cb
 			}
 			blobmsg_add_string(&bb, "address_source", e->ipv4_type_dhcp ? "DHCP": "Static");
 			blobmsg_add_u32(&bb, "lease_time_remaining", leasetime_rem);
@@ -467,7 +467,7 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 
 			brport = neigh_get_brport(q, e->macaddr);
 			if (brport != 0xffff) {
-				ifname = topology_brport_to_ifname(p, brport);
+				ifname = hostmngr_brport_to_ifname(p, brport);
 				if (ifname) {
 					blobmsg_add_string(&bb, "device", ifname);
 				}
@@ -475,7 +475,7 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 				blobmsg_add_string(&bb, "device", e->ifname);
 				ifname = e->ifname;
 			}
-			net = topology_ifname_to_network(p, ifname);
+			net = hostmngr_ifname_to_network(p, ifname);
 			blobmsg_add_string(&bb, "network", net ? net : "");
 
 			aaa = blobmsg_open_array(&bb, "ipv4addr");
@@ -832,7 +832,7 @@ static void hostmngr_wifi_sta_event_handler(struct hostmngr_private *p,
 				      NULL);
 			if (new) {
 				/* new wifi neigh added */
-				topology_get_neigh_hostname(&p->neigh_q, macaddr);
+				hostmngr_get_neigh_hostname(&p->neigh_q, macaddr);
 
 				/* add/update history cache for this neigh */
 				neigh_history_enqueue(p, new,
@@ -871,9 +871,9 @@ static void hostmngr_ethport_event_handler(struct hostmngr_private *p,
 
 	dbg("UBUS: %s %s\n", ifname, link);
 	if (down)
-		topology_handle_ethport_carrier_off(p, ifname);
+		hostmngr_handle_ethport_carrier_off(p, ifname);
 	else
-		topology_handle_ethport_carrier_on(p, ifname);
+		hostmngr_handle_ethport_carrier_on(p, ifname);
 
 	return;
 }
