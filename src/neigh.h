@@ -77,6 +77,7 @@ struct neigh_entry {
 	atimer_t probing_timer;
 
 	int unreachable;		/* mark entry nonreachable */
+	time_t lastchange;		/* last time when reachable state toggled */
 	int delete_pending;
 	atimer_t delete_timer;
 	uint32_t ageing_time;           /* in msecs */

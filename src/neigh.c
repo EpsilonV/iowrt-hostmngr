@@ -318,6 +318,7 @@ struct neigh_entry *neigh_entry_create(void *priv, uint8_t *macaddr, uint16_t st
 	if (type != NEIGH_TYPE_UNKNOWN)
 		e->type = type;
 
+	time(&e->lastchange);
 	getcurrtime(&tsp);
 	e->ageing_time = timeout;
 	timeradd_msecs(&tsp, e->ageing_time, &e->ageing_tmo);
@@ -651,6 +652,7 @@ void neigh_set_unreachable(void *nq, const char *ifname, int val)
 				//struct neigh_history_entry *he = NULL;
 
 				e->unreachable = val;
+				time(&e->lastchange);
 				err(MACFMT " marking it %sreachable\n",
 				    MAC2STR(e->macaddr), val ? "un" : "");
 
@@ -685,6 +687,7 @@ void neigh_mark_reachable(void *nq, uint8_t *macaddr, const char *ifname)
 				//struct neigh_history_entry *he = NULL;
 
 				e->unreachable = 0;
+				time(&e->lastchange);
 				err("Marking " MACFMT " reachable through %s\n",
 				    MAC2STR(e->macaddr), ifname);
 
@@ -882,10 +885,12 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 				timer_del(&e->delete_timer);
 
 			e->delete_pending = 0;
-
 			e->probing = 0;
 			e->probe_cnt = 0;
-			e->unreachable = 0;
+			if (e->unreachable) {
+				e->unreachable = 0;
+				time(&e->lastchange);
+			}
 
 			/* reset ageing timer for entry */
 			e->ageing_time = timeout;

@@ -382,11 +382,11 @@ int hostmngr_ubus_dump_topology(struct ubus_context *ctx, struct ubus_object *ob
 	struct blob_buf bi = {0};
 	struct blob_buf bo = {0};
 	uint32_t id;
-	int ret = 0;
+	int ret;
 
 	id = lookup_object(p->bus, topology_objname);
 	if (id == OBJECT_INVALID)
-		return UBUS_STATUS_NOT_FOUND;
+		return UBUS_STATUS_OK;
 
 	/* ubus call topology dump */
 	blob_buf_init(&bi, 0);
@@ -398,7 +398,7 @@ int hostmngr_ubus_dump_topology(struct ubus_context *ctx, struct ubus_object *ob
 	blob_buf_free(&bi);
 	blob_buf_free(&bo);
 
-	return ret;
+	return UBUS_STATUS_OK;
 }
 
 int hostmngr_ubus_show_arptable(struct ubus_context *ctx, struct ubus_object *obj,
@@ -478,8 +478,10 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			char statestr[128] = {0};
 			char ip4buf[32] = {0};
 			char *ifname = NULL;
+			char tbuf[64] = {0};
 			char *net = NULL;
 			uint16_t brport;
+			struct tm *t;
 			void *wt;
 
 			//if (e->unreachable)
@@ -489,6 +491,11 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 
 			aa = blobmsg_open_table(&bb, "");
 			blobmsg_add_u8(&bb, "active", e->unreachable ? false : true);
+
+			t = localtime(&e->lastchange);
+			strftime(tbuf, sizeof(tbuf), "%Y-%m-%dT%H:%M:%S", t);
+			blobmsg_add_string(&bb, "active_last_change", tbuf);
+
 			hwaddr_ntoa(e->macaddr, macstr);
 			blobmsg_add_string(&bb, "macaddr", macstr);
 			blobmsg_add_string(&bb, "hostname", e->hostname);
