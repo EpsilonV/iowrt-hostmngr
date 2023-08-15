@@ -30,6 +30,7 @@ int neigh_history_add_entry_json(struct json_object *jarray,
 {
 	struct json_object *e, *es;
 	char macstr[18] = {0};
+	char ipstr[128] = {0};
 	int remtime;
 
 	if (!jarray || json_object_get_type(jarray) != json_type_array)
@@ -37,11 +38,14 @@ int neigh_history_add_entry_json(struct json_object *jarray,
 
 	hwaddr_ntoa(he->macaddr, macstr);
 	remtime = timer_remaining_ms(&he->delete_timer) / 1000;
+	inet_ntop(he->ip.family, &he->ip.addr, ipstr, sizeof(ipstr));
 
 	e = json_object_new_object();
 	es = json_object_new_object();
 	json_object_object_add(e, "macaddress", json_object_new_string(macstr));
 	json_object_object_add(e, "hostname", json_object_new_string(he->hostname));
+	json_object_object_add(e, "ipaddr", json_object_new_string(ipstr));
+	json_object_object_add(e, "device", json_object_new_string(he->ifname));
 	json_object_object_add(e, "first_seen", json_object_new_int(he->createtime));
 	json_object_object_add(e, "last_seen", json_object_new_int(he->lastseen));
 	json_object_object_add(e, "ageout", json_object_new_int(remtime));
@@ -150,6 +154,7 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 		struct neigh_history_entry he = {0};
 		struct json_object *je, *je_ws;
 		char macstr[18] = {0};
+		char ipstr[128] = {0};
 		int createtime = 0;
 		int lastseen = 0;
 		int timeout = 0;
@@ -162,6 +167,8 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 			return -1;
 		}
 		json_get_key_value(je, "hostname", he.hostname);
+		json_get_key_value(je, "ipaddr", ipstr);
+		json_get_key_value(je, "device", he.ifname);
 		json_get_key_value(je, "first_seen", &createtime);
 		json_get_key_value(je, "last_seen", &lastseen);
 		json_get_key_value(je, "ageout", &timeout);
@@ -172,6 +179,14 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 		json_get_key_value(je_ws, "rx_packets", &he.ws.dl_packets);
 		json_get_key_value(je_ws, "rx_bytes", &he.ws.dl_bytes);
 
+		if (strlen(ipstr) == 16) {
+			if (inet_pton(AF_INET, ipstr, &he.ip.addr.ip4) == 1)
+				he.ip.family = AF_INET;
+		} else {
+			if (inet_pton(AF_INET6, ipstr, &he.ip.addr.ip6) == 1)
+				he.ip.family = AF_INET6;
+		}
+
 		he.createtime = createtime;
 		he.lastseen = lastseen;
 		he.timeout = timeout;
@@ -179,6 +194,7 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 
 		dbg("macstr = '%s' (macaddr = " MACFMT" )\n", macstr, MAC2STR(he.macaddr));
 		dbg("hostname = %s\n", he.hostname);
+		dbg("device = %s\n", he.ifname);
 		dbg("firstseen = %jd\n", (intmax_t)he.createtime);
 		dbg("lastseen = %jd\n", (intmax_t)he.lastseen);
 		dbg("remtime = %u\n", he.timeout);

@@ -181,8 +181,16 @@ int neigh_history_enqueue(void *priv, struct neigh_entry *n, uint32_t timeout)
 		if (n->type == NEIGH_TYPE_WIFI)
 			he->type = n->type;
 
+		if (n->ipv4.family == AF_INET || n->ipv4.family == AF_INET6)
+			memcpy(&he->ip, &n->ipv4, sizeof(struct ip_address));
+
 		if (n->hostname && n->hostname[0] != '\0')
 			strncpy(he->hostname, n->hostname, 255);
+
+		if (n->ifname[0] != '\0') {
+			memset(he->ifname, 0, 16);
+			strncpy(he->ifname, n->ifname, 16);
+		}
 
 		dbg("Update history stats: +ul-pkts = %ju, +dl-pkts = %ju\n",
 		    (uintmax_t)n->ws.ul_packets, (uintmax_t)n->ws.dl_packets);
@@ -200,6 +208,14 @@ int neigh_history_enqueue(void *priv, struct neigh_entry *n, uint32_t timeout)
 					0, 0, timeout);
 	if (he) {
 		int idx = neigh_hash(n->macaddr);
+
+		if (n->ipv4.family == AF_INET || n->ipv4.family == AF_INET6)
+			memcpy(&he->ip, &n->ipv4, sizeof(struct ip_address));
+
+		if (n->ifname[0] != '\0') {
+			memset(he->ifname, 0, 16);
+			strncpy(he->ifname, n->ifname, 16);
+		}
 
 		/* stop ageing history as neigh is live */
 		he->timeout = timeout;
@@ -241,6 +257,13 @@ int neigh_history_entry_add(void *priv, struct neigh_history_entry *he)
 		return -1;
 
 	e->alive = false;	/* because no neigh entry yet for this */
+
+
+	if (he->ip.family == AF_INET || he->ip.family == AF_INET6)
+		memcpy(&e->ip, &he->ip, sizeof(struct ip_address));
+
+	strncpy(e->ifname, he->ifname, 16);
+
 	e->ws.ul_packets = he->ws.ul_packets;
 	e->ws.ul_bytes = he->ws.ul_bytes;
 	e->ws.dl_packets = he->ws.dl_packets;
