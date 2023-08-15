@@ -735,7 +735,7 @@ int hostmngr_init_private(struct hostmngr_private *priv, void *useropts)
 
 	neigh_queue_init(&priv->neigh_q);
 
-	if (priv->cfg.history)
+	if (priv->cfg.history && priv->cfg.history_persist)
 		neigh_history_load_from_json_file(priv, priv->cfg.history_file);
 
 	hostmngr_get_interface_neighbors(priv);

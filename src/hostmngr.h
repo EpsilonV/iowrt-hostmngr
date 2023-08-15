@@ -156,6 +156,7 @@ struct node_interface {
 };
 
 #define DEFAULT_HISTORY_FILE            "/etc/hosts_history.json"
+#define DEFAULT_HISTORY_TMPFS_FILE      "/tmp/hosts_history.json"
 #define DEFAULT_HISTORY_AGEOUT          604800		/* 7 days in seconds */
 #define DEFAULT_HISTORY_MAX_NUM         512
 #define DEFAULT_HISTORY_MAX_SIZE        0x100000	/* 1Mb */
@@ -165,6 +166,7 @@ struct hostmngr_config {
 	const char *objname;
 	bool enabled;
 	bool history;			/* keep history */
+	bool history_persist;		/* keep history across reboot */
 	bool stats;			/* gather stats */
 	bool update_config;
 	int num_ifnames;

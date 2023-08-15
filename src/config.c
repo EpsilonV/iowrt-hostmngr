@@ -11,6 +11,8 @@
 #include <stdint.h>
 #include <sys/types.h>
 #include <sys/socket.h>
+#include <sys/statfs.h>
+#include <linux/magic.h>
 
 #include <json-c/json.h>
 #include <libubox/blobmsg.h>
@@ -57,6 +59,7 @@ static int hostmngr_config_get_base(struct hostmngr_config *cfg, struct uci_sect
 	enum {
 		HOSTMNGR_ENABLE,
 		HOSTMNGR_HISTORY,
+		HOSTMNGR_HISTORY_PERSIST_REBOOT,
 		HOSTMNGR_HISTORY_FILE,
 		HOSTMNGR_HISTORY_TIMEOUT,
 		HOSTMNGR_HISTORY_MAX_NUM,
@@ -66,6 +69,7 @@ static int hostmngr_config_get_base(struct hostmngr_config *cfg, struct uci_sect
 	const struct uci_parse_option opts[] = {
 		{ .name = "enabled", .type = UCI_TYPE_STRING },
 		{ .name = "history", .type = UCI_TYPE_STRING },
+		{ .name = "history_reboot_persistent", .type = UCI_TYPE_STRING },
 		{ .name = "history_file", .type = UCI_TYPE_STRING },
 		{ .name = "history_timeout", .type = UCI_TYPE_STRING },
 		{ .name = "history_max_entries", .type = UCI_TYPE_STRING },
@@ -88,6 +92,12 @@ static int hostmngr_config_get_base(struct hostmngr_config *cfg, struct uci_sect
 		cfg->history = atoi(val) == 1 ? true : false;
 	}
 
+	if (tb[HOSTMNGR_HISTORY_PERSIST_REBOOT]) {
+		char *val = tb[HOSTMNGR_HISTORY_PERSIST_REBOOT]->v.string;
+
+		cfg->history_persist = atoi(val) == 1 ? true : false;
+	}
+
 	if (tb[HOSTMNGR_HISTORY_TIMEOUT]) {
 		char *val = tb[HOSTMNGR_HISTORY_TIMEOUT]->v.string;
 		int tmo = atoi(val);
@@ -105,6 +115,12 @@ static int hostmngr_config_get_base(struct hostmngr_config *cfg, struct uci_sect
 			memset(cfg->history_file, 0, sizeof(cfg->history_file));
 			strncpy(cfg->history_file, val, strlen(val));
 		}
+	}
+
+	/* point history file to tmpfs if reboot persistence is not desired */
+	if (!cfg->history_persist) {
+		memset(cfg->history_file, 0, sizeof(cfg->history_file));
+		strcpy(cfg->history_file, DEFAULT_HISTORY_TMPFS_FILE);
 	}
 
 	if (tb[HOSTMNGR_HISTORY_MAX_NUM]) {
@@ -228,6 +244,7 @@ int hostmngr_config_defaults(struct hostmngr_config *cfg)
 {
 	cfg->enabled = true;
 	cfg->history = true;
+	cfg->history_persist = true;
 	cfg->stats = true;
 	strcpy(cfg->history_file, DEFAULT_HISTORY_FILE);
 	cfg->history_ageout = DEFAULT_HISTORY_AGEOUT;
@@ -253,6 +270,7 @@ int hostmngr_dump_config(struct hostmngr_config *cfg)
 	fprintf(stderr, " Enabled           : %d\n", cfg->enabled);
 	fprintf(stderr, " Collect stats     : %d\n", cfg->stats);
 	fprintf(stderr, " History           : %d\n", cfg->history);
+	fprintf(stderr, " History persists  : %d\n", cfg->history_persist);
 	fprintf(stderr, " History file      : %s\n", cfg->history_file);
 	fprintf(stderr, " History maxnum    : %u\n", cfg->history_maxnum);
 	fprintf(stderr, " History maxsize   : %u\n", cfg->history_maxsize);
