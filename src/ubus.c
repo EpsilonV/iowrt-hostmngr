@@ -574,6 +574,7 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			continue;
 
 		hlist_for_each_entry(he, &q->history[i], hlist) {
+			struct ip_address_entry *ipv4, *ipv6;
 			char ipstr[128] = {0};
 			char tbuf[64] = {0};
 			char *net = NULL;
@@ -586,7 +587,7 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 
 			aa = blobmsg_open_table(&bb, "");
 			hwaddr_ntoa(he->macaddr, macstr);
-			blobmsg_add_string(&bb, "macaddress", macstr);
+			blobmsg_add_string(&bb, "macaddr", macstr);
 			blobmsg_add_string(&bb, "hostname", he->hostname);
 
 			t = localtime(&he->lastchange);
@@ -599,14 +600,37 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			blobmsg_add_string(&bb, "address_source", he->ipv4_type_dhcp ? "DHCP": "Static");
 			blobmsg_add_u32(&bb, "lease_time_remaining", 0);
 			blobmsg_add_string(&bb, "interface_type", interface_type2str(he->type));
+			blobmsg_add_u8(&bb, "is1905", he->is1905 ? true : false);
 			blobmsg_add_string(&bb, "link_macaddr", "");	//TODO
-
+			blobmsg_add_string(&bb, "ndm_state", "Unknown");
+			blobmsg_add_u32(&bb, "num_tcp", 0);
+			blobmsg_add_u32(&bb, "num_udp", 0);
+			blobmsg_add_u64(&bb, "active_connections", 0);
 			blobmsg_add_string(&bb, "device", he->ifname);
-
 			net = hostmngr_ifname_to_network(p, he->ifname);
 			blobmsg_add_string(&bb, "network", net ? net : "");
 
-			blobmsg_add_u64(&bb, "active_connections", 0);
+			aaa = blobmsg_open_array(&bb, "ipv4addr");
+			list_for_each_entry(ipv4, &he->iplist, list) {
+				char ipbuf[256] = {0};
+
+				if (ipv4->ip.family == AF_INET) {
+					inet_ntop(ipv4->ip.family, &ipv4->ip.addr, ipbuf, sizeof(ipbuf));
+					blobmsg_add_string(&bb, "ip", ipbuf);
+				}
+			}
+			blobmsg_close_array(&bb, aaa);
+
+			aaa = blobmsg_open_array(&bb, "ipv6addr");
+			list_for_each_entry(ipv6, &he->iplist, list) {
+				char ipbuf[256] = {0};
+
+				if (ipv6->ip.family == AF_INET6) {
+					inet_ntop(ipv6->ip.family, &ipv6->ip.addr, ipbuf, sizeof(ipbuf));
+					blobmsg_add_string(&bb, "ip", ipbuf);
+				}
+			}
+			blobmsg_close_array(&bb, aaa);
 
 			wt = blobmsg_open_table(&bb, "stats");
 			blobmsg_add_u64(&bb, "tx_packets", he->ws.ul_packets);
@@ -649,17 +673,26 @@ int hostmngr_ubus_show_history(struct ubus_context *ctx, struct ubus_object *obj
 			continue;
 
 		hlist_for_each_entry(e, &q->history[i], hlist) {
-			void *wt;
-			struct tm *t;
-			char tbuf[64] = {0};
+			char ipstr[128] = {0};
+			char tbuf3[64] = {0};
 			char tbuf2[64] = {0};
+			char tbuf[64] = {0};
+			struct tm *t;
+			void *wt;
 
 			aa = blobmsg_open_table(&bb, "");
 
 			blobmsg_add_u32(&bb, "idx", i);
 			hwaddr_ntoa(e->macaddr, macstr);
-			blobmsg_add_string(&bb, "macaddress", macstr);
+			blobmsg_add_string(&bb, "macaddr", macstr);
 			blobmsg_add_string(&bb, "hostname", e->hostname);
+
+			t = localtime(&e->lastchange);
+			strftime(tbuf3, sizeof(tbuf3), "%Y-%m-%dT%H:%M:%S", t);
+			blobmsg_add_string(&bb, "active_last_change", tbuf3);
+
+			inet_ntop(e->ip.family, &e->ip.addr, ipstr, sizeof(ipstr));
+			blobmsg_add_string(&bb, "ipaddr", ipstr);
 
 			t = localtime(&e->createtime);
 			strftime(tbuf, sizeof(tbuf), "%Y-%m-%dT%H:%M:%S", t);
@@ -670,9 +703,10 @@ int hostmngr_ubus_show_history(struct ubus_context *ctx, struct ubus_object *obj
 			blobmsg_add_string(&bb, "last_seen", tbuf2);
 
 			blobmsg_add_u8(&bb, "alive", e->alive ? true : false);
-			blobmsg_add_u8(&bb, "iswifi", e->type == NEIGH_TYPE_WIFI ? true : false);
+			blobmsg_add_string(&bb, "interface_type", interface_type2str(e->type));
+			blobmsg_add_u8(&bb, "is1905", e->is1905 ? true : false);
 
-			wt = blobmsg_open_table(&bb, "wan_stats");
+			wt = blobmsg_open_table(&bb, "stats");
 			blobmsg_add_u64(&bb, "tx_packets", e->ws.ul_packets);
 			blobmsg_add_u64(&bb, "tx_bytes", e->ws.ul_bytes);
 			blobmsg_add_u64(&bb, "rx_packets", e->ws.dl_packets);

@@ -128,6 +128,7 @@ struct neigh_history_entry *neigh_history_entry_create(void *priv,
 	if (hostname && hostname[0] != '\0')
 		strncpy(e->hostname, hostname, 255);
 
+	INIT_LIST_HEAD(&e->iplist);
 	e->timeout = timeout;
 	e->priv = priv;
 	timer_init(&e->delete_timer, neigh_history_entry_delete_timer_cb);
@@ -192,6 +193,9 @@ int neigh_history_enqueue(void *priv, struct neigh_entry *n, uint32_t timeout)
 			strncpy(he->ifname, n->ifname, 16);
 		}
 
+		he->is1905 = n->is1905;
+		he->lastchange = n->lastchange;
+
 		dbg("Update history stats: +ul-pkts = %ju, +dl-pkts = %ju\n",
 		    (uintmax_t)n->ws.ul_packets, (uintmax_t)n->ws.dl_packets);
 
@@ -216,6 +220,9 @@ int neigh_history_enqueue(void *priv, struct neigh_entry *n, uint32_t timeout)
 			memset(he->ifname, 0, 16);
 			strncpy(he->ifname, n->ifname, 16);
 		}
+
+		he->is1905 = n->is1905;
+		he->lastchange = n->lastchange;
 
 		/* stop ageing history as neigh is live */
 		he->timeout = timeout;
@@ -263,6 +270,8 @@ int neigh_history_entry_add(void *priv, struct neigh_history_entry *he)
 		memcpy(&e->ip, &he->ip, sizeof(struct ip_address));
 
 	strncpy(e->ifname, he->ifname, 16);
+	e->lastchange = he->lastchange;
+	e->is1905 = he->is1905;
 
 	e->ws.ul_packets = he->ws.ul_packets;
 	e->ws.ul_bytes = he->ws.ul_bytes;
@@ -368,6 +377,16 @@ static void neigh_entry_delete(struct neigh_entry *e)
 			    (uintmax_t)e->ws.ul_packets, (uintmax_t)e->ws.dl_packets);
 			he->alive = false;
 			time(&he->lastseen);
+			he->state = e->state;
+			he->type = e->type;
+			he->is1905 = e->is1905;
+			he->lastchange = e->lastchange;
+			memcpy(&he->ip, &e->ipv4, sizeof(struct ip_address));
+			if (e->ifname[0] != '\0') {
+				memset(he->ifname, 0, 16);
+				strncpy(he->ifname, e->ifname, 16);
+			}
+
 			he->ws.ul_packets += e->ws.ul_packets;
 			he->ws.ul_bytes += e->ws.ul_bytes;
 			he->ws.dl_packets += e->ws.dl_packets;

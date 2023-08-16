@@ -96,12 +96,15 @@ struct neigh_history_entry {
 	time_t createtime;
 	time_t lastseen;
 	time_t lastchange;
+	uint16_t state;
 	bool alive;
+	uint8_t is1905;
 	uint8_t macaddr[6];
 	char hostname[256];
 	char ifname[16];
 	struct ip_address ip;
 	int ipv4_type_dhcp;
+	struct list_head iplist;	/* list of struct ip_address_entry */
 	enum neigh_type type;
 	struct neigh_wanstats ws;
 	uint32_t timeout;		 /* in secs */

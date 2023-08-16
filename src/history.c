@@ -42,15 +42,17 @@ int neigh_history_add_entry_json(struct json_object *jarray,
 
 	e = json_object_new_object();
 	es = json_object_new_object();
-	json_object_object_add(e, "macaddress", json_object_new_string(macstr));
+	json_object_object_add(e, "macaddr", json_object_new_string(macstr));
 	json_object_object_add(e, "hostname", json_object_new_string(he->hostname));
 	json_object_object_add(e, "ipaddr", json_object_new_string(ipstr));
 	json_object_object_add(e, "device", json_object_new_string(he->ifname));
+	json_object_object_add(e, "active_last_change", json_object_new_int(he->lastchange));
 	json_object_object_add(e, "first_seen", json_object_new_int(he->createtime));
 	json_object_object_add(e, "last_seen", json_object_new_int(he->lastseen));
 	json_object_object_add(e, "ageout", json_object_new_int(remtime));
 	json_object_object_add(e, "mediatype", json_object_new_int(he->type));
-	json_object_object_add(e, "wan_stats", es);
+	json_object_object_add(e, "is1905", json_object_new_int(he->is1905));
+	json_object_object_add(e, "stats", es);
 	json_object_object_add(es, "tx_packets", json_object_new_int64(he->ws.ul_packets));
 	json_object_object_add(es, "tx_bytes", json_object_new_int64(he->ws.ul_bytes));
 	json_object_object_add(es, "rx_packets", json_object_new_int64(he->ws.dl_packets));
@@ -156,12 +158,14 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 		char macstr[18] = {0};
 		char ipstr[128] = {0};
 		int createtime = 0;
+		int lastchange = 0;
 		int lastseen = 0;
 		int timeout = 0;
+		int is1905 = 0;
 		int type = 0;
 
 		je = json_object_array_get_idx(jarray, i);
-		json_get_key_value(je, "macaddress", macstr);
+		json_get_key_value(je, "macaddr", macstr);
 		if (!hwaddr_aton(macstr, he.macaddr)) {
 			dbg("Invalid value in history!\n");
 			return -1;
@@ -169,11 +173,13 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 		json_get_key_value(je, "hostname", he.hostname);
 		json_get_key_value(je, "ipaddr", ipstr);
 		json_get_key_value(je, "device", he.ifname);
+		json_get_key_value(je, "active_last_change", &lastchange);
 		json_get_key_value(je, "first_seen", &createtime);
 		json_get_key_value(je, "last_seen", &lastseen);
 		json_get_key_value(je, "ageout", &timeout);
 		json_get_key_value(je, "mediatype", &type);
-		json_object_object_get_ex(je, "wan_stats", &je_ws);
+		json_get_key_value(je, "is1905", &is1905);
+		json_object_object_get_ex(je, "stats", &je_ws);
 		json_get_key_value(je_ws, "tx_packets", &he.ws.ul_packets);
 		json_get_key_value(je_ws, "tx_bytes", &he.ws.ul_bytes);
 		json_get_key_value(je_ws, "rx_packets", &he.ws.dl_packets);
@@ -188,17 +194,21 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 		}
 
 		he.createtime = createtime;
+		he.lastchange = lastchange;
 		he.lastseen = lastseen;
 		he.timeout = timeout;
+		he.is1905 = is1905;
 		he.type = type;
 
 		dbg("macstr = '%s' (macaddr = " MACFMT" )\n", macstr, MAC2STR(he.macaddr));
 		dbg("hostname = %s\n", he.hostname);
 		dbg("device = %s\n", he.ifname);
+		dbg("lastchange = %jd\n", (intmax_t)he.lastchange);
 		dbg("firstseen = %jd\n", (intmax_t)he.createtime);
 		dbg("lastseen = %jd\n", (intmax_t)he.lastseen);
 		dbg("remtime = %u\n", he.timeout);
 		dbg("mediatype = %d\n", he.type);
+		dbg("is1905 = %d\n", he.is1905);
 		dbg("tx-packets = %ju\n", (uintmax_t)he.ws.ul_packets);
 		dbg("tx-bytes = %ju\n", (uintmax_t)he.ws.ul_bytes);
 		dbg("rx-packets = %ju\n", (uintmax_t)he.ws.dl_packets);

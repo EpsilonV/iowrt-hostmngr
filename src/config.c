@@ -33,27 +33,6 @@
 #include "hostmngr.h"
 
 
-static void uci_add_option(struct uci_context *ctx, struct uci_package *p,
-			   struct uci_section *s, const char *option,
-			   void *value, bool is_list)
-{
-	struct uci_ptr ptr = { 0 };
-
-	ptr.p = p;
-	ptr.s = s;
-	ptr.package = p->e.name;
-	ptr.section = s->e.name;
-	ptr.option = option;
-	ptr.target = UCI_TYPE_OPTION;
-	ptr.flags |= UCI_LOOKUP_EXTENDED;
-	ptr.value = (char *)value;
-
-	if (is_list)
-		uci_add_list(ctx, &ptr);
-	else
-		uci_set(ctx, &ptr);
-}
-
 static int hostmngr_config_get_base(struct hostmngr_config *cfg, struct uci_section *s)
 {
 	enum {
