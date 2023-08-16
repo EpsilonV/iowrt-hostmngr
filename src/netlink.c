@@ -218,7 +218,7 @@ static int hostmngr_handle_neigh_tbl_change(struct hostmngr_private *priv, bool 
 		hostmngr_get_neigh_hostname(&priv->neigh_q, macaddr);
 
 		/* add/update history cache for this neigh */
-		neigh_history_enqueue(priv, new, NEIGH_HISTORY_AGEOUT_DEFAULT);
+		neigh_history_enqueue(priv, new, priv->cfg.history_ageout);
 	}
 
 
@@ -605,7 +605,7 @@ int hostmngr_get_known_neighbors(struct hostmngr_private *priv, char *ifname)
 				ret = hostmngr_get_neigh_hostname(&priv->neigh_q, hwaddr);  //TODO: cond
 
 				/* add/update history cache for this neigh */
-				neigh_history_enqueue(priv, new, NEIGH_HISTORY_AGEOUT_DEFAULT);
+				neigh_history_enqueue(priv, new, priv->cfg.history_ageout);
 			}
 
 			nl_object_put((struct nl_object *)neigh);

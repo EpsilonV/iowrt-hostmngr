@@ -81,7 +81,7 @@ static int hostmngr_config_get_base(struct hostmngr_config *cfg, struct uci_sect
 		char *val = tb[HOSTMNGR_HISTORY_TIMEOUT]->v.string;
 		int tmo = atoi(val);
 
-		if (tmo > 0)
+		if (tmo >= 0)
 			cfg->history_ageout = tmo;
 		else
 			dbg("Invalid config: history_timeout = %d\n", tmo);

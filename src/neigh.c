@@ -392,6 +392,8 @@ static void neigh_entry_delete(struct neigh_entry *e)
 			he->ws.dl_packets += e->ws.dl_packets;
 			he->ws.dl_bytes += e->ws.dl_bytes;
 
+			dbg("Ageout history entry " MACFMT" after %u secs\n",
+			    MAC2STR(e->macaddr), he->timeout);
 			/* (re)start history ageing timer */
 			if (he->timeout)
 				timer_set(&he->delete_timer, he->timeout * 1000);
@@ -979,7 +981,7 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 
 #if 0
 		/* add/update history entry for this neigh */
-		neigh_history_enqueue(priv, e, NEIGH_HISTORY_AGEOUT_DEFAULT);
+		neigh_history_enqueue(priv, e, priv->cfg.history_ageout);
 #endif
 		return NULL;
 	}

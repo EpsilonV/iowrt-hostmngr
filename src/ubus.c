@@ -589,6 +589,7 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			hwaddr_ntoa(he->macaddr, macstr);
 			blobmsg_add_string(&bb, "macaddr", macstr);
 			blobmsg_add_string(&bb, "hostname", he->hostname);
+			blobmsg_add_u8(&bb, "active", false);
 
 			t = localtime(&he->lastchange);
 			strftime(tbuf, sizeof(tbuf), "%Y-%m-%dT%H:%M:%S", t);
@@ -977,7 +978,7 @@ static void hostmngr_wifi_sta_event_handler(struct hostmngr_private *p,
 
 				/* add/update history cache for this neigh */
 				neigh_history_enqueue(p, new,
-						      NEIGH_HISTORY_AGEOUT_DEFAULT);
+						      p->cfg.history_ageout);
 			}
 		} else if (del) {
 			dbg("%s: neigh_dequeue " MACFMT " (priv = %p) >>>\n",
