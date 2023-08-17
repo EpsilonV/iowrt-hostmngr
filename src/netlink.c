@@ -594,8 +594,20 @@ int hostmngr_get_known_neighbors(struct hostmngr_private *priv, char *ifname)
 				}
 			}
 
-			if (neigh_is_wifi_type(priv, hwaddr))
+			if (neigh_is_wifi_type(priv, hwaddr)) {
 				type = NEIGH_TYPE_WIFI;
+			} else {
+				struct neigh_history_entry *eh;
+
+				eh = neigh_history_lookup(&priv->neigh_q, hwaddr);
+				if (eh && eh->type == NEIGH_TYPE_WIFI) {
+					dbg("Skip enqueue WiFi neigh not in assoclist\n");
+					nl_object_put((struct nl_object *)neigh);
+					nobj = nl_cache_get_next(nobj);
+					neigh = (struct rtnl_neigh *)nobj;
+					continue;
+				}
+			}
 
 			new = neigh_enqueue(&priv->neigh_q, hwaddr, state,
 					    ifname, type, &ip,
