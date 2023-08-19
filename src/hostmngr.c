@@ -175,10 +175,11 @@ static void hostmngr_init_interface_private(struct hostmngr_private *priv)
 	list_for_each_entry(e, &priv->iflist, list) {
 		e->priv = priv;
 
-		if (e->exclude || e->is_bridge)
+		if (e->exclude)
 			continue;
 
-		hostmngr_register_arp_sock(e->ifname, &e->arpsk, e);
+		if (e->is_bridge)
+			hostmngr_register_arp_sock(e->ifname, &e->arpsk, e);
 	}
 }
 
@@ -514,7 +515,7 @@ static void recv_arp_cb(struct uloop_fd *u, unsigned int events)
 		if (ntohs(eh->h_proto) == ETH_P_ARP) {
 			struct hostmngr_private *priv = (struct hostmngr_private *)iface->priv;
 
-			err("ARP received from " MACFMT"\n", MAC2STR(eh->h_source));
+			err("ARP received from " MACFMT" on %s\n", MAC2STR(eh->h_source), iface->ifname);
 			if (!iface->is_brif || !iface->nomaster)
 				neigh_mark_reachable(&priv->neigh_q, eh->h_source, iface->ifname);
 		}
@@ -657,7 +658,7 @@ int hostmngr_handle_ethport_carrier_off(struct hostmngr_private *priv,
 	if (!priv || !ifname)
 		return -1;
 
-	neigh_set_unreachable(&priv->neigh_q, ifname, 1);
+	neigh_set_unreachable(&priv->neigh_q, ifname);
 	return 0;
 }
 
@@ -741,7 +742,6 @@ int hostmngr_init_private(struct hostmngr_private *priv, void *useropts)
 	hostmngr_get_interface_neighbors(priv);
 	hostmngr_get_neighbors_hostname(priv);
 
-	//hostmngr_register_arp_sock("br-lan", &priv->arpsk, priv);
 	hostmngr_register_notifier_file(priv, "/var/dhcp.leases");
 
 	nfct_get_entries_nolo(priv);

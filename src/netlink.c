@@ -219,6 +219,8 @@ static int hostmngr_handle_neigh_tbl_change(struct hostmngr_private *priv, bool 
 
 		/* add/update history cache for this neigh */
 		neigh_history_enqueue(priv, new, priv->cfg.history_ageout);
+
+		hostmngr_host_event(priv, HOST_EVENT_CONNECT, new);
 	}
 
 
@@ -377,7 +379,7 @@ static int hostmngr_handle_nlevents_link(struct hostmngr_private *priv,
 		dbg("%s: %s either went down, link-lost or removed from bridge."
 		    "Set hosts unreachable through it\n", __func__, ifname);
 
-		neigh_set_unreachable(&priv->neigh_q, ifname, 1);
+		neigh_set_unreachable(&priv->neigh_q, ifname);
 	} else if (operstate_xchg == 1 || carrier_xchg == 1 || addif) {
 		dbg("%s: %s is up or added to bridge\n", __func__, ifname);
 

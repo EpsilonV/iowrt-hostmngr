@@ -680,9 +680,10 @@ void neigh_queue_free(void *nq)
 	timer_del(&q->ageing_timer);
 }
 
-void neigh_set_unreachable(void *nq, const char *ifname, int val)
+void neigh_set_unreachable(void *nq, const char *ifname)
 {
 	struct neigh_queue *q = (struct neigh_queue *)nq;
+	struct hostmngr_private *priv = container_of(q, struct hostmngr_private, neigh_q);
 	struct neigh_entry *e = NULL;
 	int idx = 0;
 
@@ -695,11 +696,14 @@ void neigh_set_unreachable(void *nq, const char *ifname, int val)
 			if (!strncmp(e->ifname, ifname, sizeof(e->ifname))) {
 				//struct neigh_history_entry *he = NULL;
 
-				e->unreachable = val;
-				time(&e->lastchange);
-				err(MACFMT " marking it %sreachable\n",
-				    MAC2STR(e->macaddr), val ? "un" : "");
+				if (!e->unreachable) {
+					e->unreachable = 1;
+					time(&e->lastchange);
+					err(MACFMT " marked unreachable\n",
+					    MAC2STR(e->macaddr));
 
+					hostmngr_host_event(priv, HOST_EVENT_DISCONNECT, e);
+				}
 				/*
 				he = neigh_history_lookup(nq, e->macaddr);
 				if (he) {
@@ -716,6 +720,7 @@ void neigh_set_unreachable(void *nq, const char *ifname, int val)
 void neigh_mark_reachable(void *nq, uint8_t *macaddr, const char *ifname)
 {
 	struct neigh_queue *q = (struct neigh_queue *)nq;
+	struct hostmngr_private *priv = container_of(q, struct hostmngr_private, neigh_q);
 	struct neigh_entry *e = NULL;
 	int idx = 0;
 
@@ -730,13 +735,16 @@ void neigh_mark_reachable(void *nq, uint8_t *macaddr, const char *ifname)
 			if (hwaddr_equal(e->macaddr, macaddr)) {
 				//struct neigh_history_entry *he = NULL;
 
-				e->unreachable = 0;
-				time(&e->lastchange);
-				err("Marking " MACFMT " reachable through %s\n",
-				    MAC2STR(e->macaddr), ifname);
+				if (e->unreachable) {
+					e->unreachable = 0;
+					time(&e->lastchange);
+					err("Marking " MACFMT " reachable through %s\n",
+					    MAC2STR(e->macaddr), ifname);
 
-				memset(e->ifname, 0, sizeof(e->ifname));
-				strncpy(e->ifname, ifname, strlen(ifname));
+					memset(e->ifname, 0, sizeof(e->ifname));
+					strncpy(e->ifname, ifname, strlen(ifname));
+					hostmngr_host_event(priv, HOST_EVENT_CONNECT, e);
+				}
 				/*
 				he = neigh_history_lookup(nq, e->macaddr);
 				if (he) {
@@ -950,7 +958,8 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 
 		if (ip) {
 			/* can get overridden by dhcp lease entry */
-			memcpy(&e->ipv4, ip, sizeof(*ip));
+			if (ip->family == AF_INET)
+				memcpy(&e->ipv4, ip, sizeof(*ip));
 
 			list_for_each_entry(ipaddr, &e->iplist, list) {
 				if (ipaddr_equal(&ipaddr->ip, ip))
@@ -1026,7 +1035,8 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 
 		if (ip) {
 			/* can get overridden by dhcp lease entry */
-			memcpy(&e->ipv4, ip, sizeof(*ip));
+			if (ip->family == AF_INET)
+				memcpy(&e->ipv4, ip, sizeof(*ip));
 
 			list_for_each_entry(ipaddr, &e->iplist, list) {
 				if (ipaddr_equal(&ipaddr->ip, ip))
@@ -1123,6 +1133,9 @@ static void neigh_delete_timer_cb(atimer_t *t)
 
 int neigh_dequeue(void *nq, uint8_t *macaddr, void **cookie)
 {
+	struct neigh_queue *q = (struct neigh_queue *)nq;
+	struct hostmngr_private *priv =
+			container_of(q, struct hostmngr_private, neigh_q);
 	struct neigh_entry *e = NULL;
 
 	neigh_queue_print(nq);
@@ -1147,6 +1160,9 @@ int neigh_dequeue(void *nq, uint8_t *macaddr, void **cookie)
 		return 0;
 	}
 #endif
+	if (e->type == NEIGH_TYPE_WIFI)
+		hostmngr_host_event(priv, HOST_EVENT_DISCONNECT, e);
+
 	neigh_delete(e);
 
 	return 0;

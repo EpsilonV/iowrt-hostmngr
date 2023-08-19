@@ -162,6 +162,10 @@ struct node_interface {
 #define DEFAULT_HISTORY_MAX_SIZE        0x100000	/* 1Mb */
 #define DEFAULT_LAN_IFNAME              "br-lan"
 
+#define HOST_EVENT			"host"
+#define HOST_EVENT_CONNECT		"connected"
+#define HOST_EVENT_DISCONNECT		"disconnected"
+
 struct hostmngr_config {
 	const char *objname;
 	bool enabled;
@@ -295,6 +299,8 @@ int hostmngr_get_neigh_hostname(struct neigh_queue *q, uint8_t *macaddr);
 
 int hostmngr_register_misc_events(struct hostmngr_private *priv);
 int hostmngr_unregister_misc_events(struct hostmngr_private *priv);
+int hostmngr_host_event(struct hostmngr_private *priv, const char *event,
+			struct neigh_entry *e);
 
 int hostmngr_register_nlevents(struct hostmngr_private *priv);
 void hostmngr_unregister_nlevents(struct hostmngr_private *priv);

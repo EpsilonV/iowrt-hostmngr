@@ -164,7 +164,7 @@ extern void neigh_queue_free(void *q);
 extern void neigh_queue_flush(void *q);
 struct neigh_entry *neigh_queue_print(void *q);
 
-void neigh_set_unreachable(void *nq, const char *ifname, int val);
+void neigh_set_unreachable(void *nq, const char *ifname);
 void neigh_probe_unreachable(void *nq, const char *ifname);
 void neigh_mark_reachable(void *nq, uint8_t *macaddr, const char *ifname);
 

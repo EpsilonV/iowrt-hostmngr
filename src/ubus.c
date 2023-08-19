@@ -979,6 +979,8 @@ static void hostmngr_wifi_sta_event_handler(struct hostmngr_private *p,
 				/* add/update history cache for this neigh */
 				neigh_history_enqueue(p, new,
 						      p->cfg.history_ageout);
+
+				hostmngr_host_event(p, HOST_EVENT_CONNECT, new);
 			}
 		} else if (del) {
 			dbg("%s: neigh_dequeue " MACFMT " (priv = %p) >>>\n",
@@ -1072,6 +1074,32 @@ int hostmngr_unregister_local_events(struct hostmngr_private *p)
 {
 	if (p)
 		ubus_unregister_event_handler(p->bus, &p->evh);
+
+	return 0;
+}
+
+int hostmngr_host_event(struct hostmngr_private *priv, const char *event,
+			struct neigh_entry *e)
+{
+	struct blob_buf b = {0};
+	char macstr[18] = {0};
+	char ipstr[128] = {0};
+	char *net = NULL;
+
+	blob_buf_init(&b, 0);
+	blobmsg_add_string(&b, "action", event);
+
+	hwaddr_ntoa(e->macaddr, macstr);
+	blobmsg_add_string(&b, "macaddr", macstr);
+
+	inet_ntop(e->ipv4.family, &e->ipv4.addr, ipstr, sizeof(ipstr));
+	blobmsg_add_string(&b, "ipaddr", ipstr);
+
+	net = hostmngr_ifname_to_network(priv, e->ifname);
+	blobmsg_add_string(&b, "network", net ? net : "");
+
+	ubus_send_event(priv->bus, HOST_EVENT, b.head);
+	blob_buf_free(&b);
 
 	return 0;
 }
