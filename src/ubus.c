@@ -1087,7 +1087,10 @@ int hostmngr_host_event(struct hostmngr_private *priv, const char *event,
 	char *net = NULL;
 
 	blob_buf_init(&b, 0);
-	blobmsg_add_string(&b, "action", event);
+	if (!strcmp(event, HOST_EVENT_CONNECT))
+		blobmsg_add_u8(&b, "active", true);
+	else if (!strcmp(event, HOST_EVENT_DISCONNECT))
+		blobmsg_add_u8(&b, "active", false);
 
 	hwaddr_ntoa(e->macaddr, macstr);
 	blobmsg_add_string(&b, "macaddr", macstr);
