@@ -591,8 +591,9 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			blobmsg_add_string(&bb, "hostname", he->hostname);
 			blobmsg_add_u8(&bb, "active", false);
 
-			t = localtime(&he->lastchange);
-			strftime(tbuf, sizeof(tbuf), "%Y-%m-%dT%H:%M:%S", t);
+
+			t = gmtime(&he->lastchange);
+			strftime(tbuf, sizeof(tbuf), "%Y-%m-%dT%H:%M:%SZ", t);
 			blobmsg_add_string(&bb, "active_last_change", tbuf);
 
 			inet_ntop(he->ip.family, &he->ip.addr, ipstr, sizeof(ipstr));
