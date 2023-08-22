@@ -32,6 +32,7 @@ enum if_mediatype {
 };
 
 int ipaddr_equal(struct ip_address *a, struct ip_address *b);
+bool ipaddr_is_zero(struct ip_address *a);
 
 int if_brportnum(const char *ifname);
 int if_getmediatype(const char *ifname, enum if_mediatype *mtype);

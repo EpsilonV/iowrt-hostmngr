@@ -980,7 +980,8 @@ static void hostmngr_wifi_sta_event_handler(struct hostmngr_private *p,
 				neigh_history_enqueue(p, new,
 						      p->cfg.history_ageout);
 
-				hostmngr_host_event(p, HOST_EVENT_CONNECT, new);
+				if (!ipaddr_is_zero(&new->ipv4))
+					hostmngr_host_event(p, HOST_EVENT_CONNECT, new);
 			}
 		} else if (del) {
 			dbg("%s: neigh_dequeue " MACFMT " (priv = %p) >>>\n",

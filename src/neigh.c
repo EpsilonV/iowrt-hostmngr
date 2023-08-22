@@ -889,7 +889,7 @@ int neigh_is_wifi_type(void *priv, uint8_t *macaddr)
 }
 
 struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
-				  const char *ifname, enum neigh_type type,
+				  char *ifname, enum neigh_type type,
 				  struct ip_address *ip, uint32_t timeout,
 				  void *cookie)
 {
@@ -925,6 +925,10 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 			e->type = type;
 
 		strncpy(e->ifname, ifname, 15);
+		if (if_isbridge(ifname)) {
+			dbg("%s: update brport for neigh\n", __func__);
+			hostmngr_update_neigh_brport(priv, ifname);
+		}
 
 		if ((!ip || (ip && ip->family == AF_INET)) && e->state == NEIGH_STATE_REACHABLE) {
 			if (timer_pending(&e->probing_timer)) {
@@ -958,8 +962,12 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 
 		if (ip) {
 			/* can get overridden by dhcp lease entry */
-			if (ip->family == AF_INET)
-				memcpy(&e->ipv4, ip, sizeof(*ip));
+			if (ip->family == AF_INET) {
+				if (!ipaddr_equal(&e->ipv4, ip)) {
+					memcpy(&e->ipv4, ip, sizeof(*ip));
+					hostmngr_host_event(priv, HOST_EVENT_CONNECT, e);
+				}
+			}
 
 			list_for_each_entry(ipaddr, &e->iplist, list) {
 				if (ipaddr_equal(&ipaddr->ip, ip))
@@ -1038,6 +1046,7 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 			if (ip->family == AF_INET)
 				memcpy(&e->ipv4, ip, sizeof(*ip));
 
+
 			list_for_each_entry(ipaddr, &e->iplist, list) {
 				if (ipaddr_equal(&ipaddr->ip, ip))
 					ipknown = true;
@@ -1055,6 +1064,9 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 				}
 			}
 		}
+
+		if (if_isbridge(ifname))
+			hostmngr_update_neigh_brport(priv, ifname);
 
 		return e;
 	}

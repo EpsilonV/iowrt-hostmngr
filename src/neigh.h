@@ -182,9 +182,10 @@ struct neigh_ip_entry *neigh_ip_entry_lookup(void *priv, struct ip_address *ip);
 struct neigh_ip_entry *neigh_ip_entry_lookup2(void *priv, struct ip_address *ip);
 
 int neigh_dequeue(void *q, uint8_t *macaddr, void **cookie);
-struct neigh_entry *neigh_enqueue(void *q, uint8_t *macaddr, uint16_t state, const char *ifname,
-		  enum neigh_type type, struct ip_address *ip, uint32_t timeout,
-		  void *cookie);
+struct neigh_entry *neigh_enqueue(void *q, uint8_t *macaddr, uint16_t state,
+				  char *ifname, enum neigh_type type,
+				  struct ip_address *ip, uint32_t timeout,
+				  void *cookie);
 
 int neigh_update_ip_entry_stats(void *priv, struct ip_address *ip,
 				struct neigh_entry *n);

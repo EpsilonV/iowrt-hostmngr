@@ -205,3 +205,11 @@ int ipaddr_equal(struct ip_address *a, struct ip_address *b)
 			sizeof(struct in_addr) :
 			sizeof(struct in6_addr));
 }
+
+bool ipaddr_is_zero(struct ip_address *a)
+{
+	if (!a)
+		return true;
+
+	return (a->family == AF_INET && a->addr.ip4.s_addr == INADDR_ANY);
+}

@@ -207,12 +207,6 @@ static int hostmngr_handle_neigh_tbl_change(struct hostmngr_private *priv, bool 
 	new = neigh_enqueue(&priv->neigh_q, macaddr, state, ifname,
 			    NEIGH_TYPE_UNKNOWN, ip, NEIGH_AGEOUT_DEFAULT, NULL);
 
-	/* update bridge port_nos on which the hosts are last seen */
-	if (if_isbridge(ifname)) {
-		dbg("%s: update brport number\n", __func__);
-		hostmngr_update_neigh_brport(priv, ifname);
-	}
-
 	if (new) {
 		/* new neigh added */
 		hostmngr_get_neigh_hostname(&priv->neigh_q, macaddr);
