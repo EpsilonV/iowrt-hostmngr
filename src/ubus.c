@@ -105,12 +105,27 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int mtype,
 		[0] = { .name = "num_nodes", .type = BLOBMSG_TYPE_INT32 },
 		[1] = { .name = "nodes", .type = BLOBMSG_TYPE_ARRAY },
 	};
+	enum {
+		ATTR_ALID,
+		ATTR_NUM_IF,
+		ATTR_NUM_NBR_1905,
+		ATTR_NUM_NBR_NON1905,
+		ATTR_NUM_IPV4,
+		ATTR_NUM_IPV6,
+		ATTR_IFLIST,
+		ATTR_NBRLIST,
+		ATTR_NON1905_NBRLIST,
+		ATTR_IP4LIST,
+		ATTR_IP6LIST,
+		_ATTR_MAX,
+	};
+
 	struct hostmngr_private *priv;
 	struct blob_attr *tb[2];
 	struct blob_attr *cur;
 	int num_nodes, num_tb1;
 	int rem;
-	int ret;
+	//int ret;
 
 	if (!msg || !req->priv) {
 		dbg("%s: msg = NULL\n", __func__);
@@ -129,51 +144,139 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int mtype,
 
 	/* Iterate through nodes */
 	blobmsg_for_each_attr(cur, tb[1], rem) {
-		const struct blobmsg_policy node_attrs[5] = {
-			[0] = { .name = "macaddress", .type = BLOBMSG_TYPE_STRING },
-			[1] = { .name = "num_neighbors", .type = BLOBMSG_TYPE_INT32 },
-			[2] = { .name = "num_non1905_neighbors", .type = BLOBMSG_TYPE_INT32 },
-			[3] = { .name = "neighbors", .type = BLOBMSG_TYPE_ARRAY },
-			[4] = { .name = "non1905_neighbors", .type = BLOBMSG_TYPE_ARRAY },
+		const struct blobmsg_policy node_attrs[] = {
+			[ATTR_ALID] = { .name = "ieee1905d", .type = BLOBMSG_TYPE_STRING },
+			[ATTR_NUM_IF] = { .name = "num_interface", .type = BLOBMSG_TYPE_INT32 },
+			[ATTR_NUM_NBR_1905] = { .name = "num_neighbor_1905", .type = BLOBMSG_TYPE_INT32 },
+			[ATTR_NUM_NBR_NON1905] = { .name = "num_neighbor_non1905", .type = BLOBMSG_TYPE_INT32 },
+			[ATTR_NUM_IPV4] = { .name = "num_ipv4", .type = BLOBMSG_TYPE_INT32 },
+			[ATTR_NUM_IPV6] = { .name = "num_ipv6", .type = BLOBMSG_TYPE_INT32 },
+			[ATTR_IFLIST] = { .name = "interface", .type = BLOBMSG_TYPE_ARRAY },
+			[ATTR_NBRLIST] = { .name = "neighbors", .type = BLOBMSG_TYPE_ARRAY },
+			[ATTR_NON1905_NBRLIST] = { .name = "non1905_neighbors", .type = BLOBMSG_TYPE_ARRAY },
+			[ATTR_IP4LIST] = { .name = "ipv4_address", .type = BLOBMSG_TYPE_ARRAY },
+			[ATTR_IP6LIST] = { .name = "ipv6_address", .type = BLOBMSG_TYPE_ARRAY },
 		};
-		struct blob_attr *tbn[5], *n_attr, *nn_attr;
-		uint8_t node_macaddr[6] = {0};
+		struct blob_attr *tbn[ARRAY_SIZE(node_attrs)];
+		struct blob_attr *n_attr, *nn_attr, *if_attr, *ip4_attr;
+		uint8_t node_aladdr[6] = {0};
 		char node_macstr[18] = {0};
-		int num_tb3, num_tb4;
-		struct node *n;
-		int rem2, rem3;
+		int num_interface;
+		int num_neighbor_1905;
+		int num_neighbor_non1905;
+		int rem2, rem3, rem4, rem5;
+		int num_ipv4;
+		//int num_ipv6;
+		//struct node *n;
 		int iter = 0;
 
-		blobmsg_parse(node_attrs, 5, tbn, blobmsg_data(cur), blobmsg_len(cur));
-		if (!tbn[0] || !tbn[1] || !tbn[2])
+		blobmsg_parse(node_attrs, ARRAY_SIZE(node_attrs), tbn,
+			      blobmsg_data(cur), blobmsg_len(cur));
+
+		if (!tbn[ATTR_ALID] ||
+		    !tbn[ATTR_NUM_IF] ||
+		    !tbn[ATTR_NUM_NBR_1905] ||
+		    !tbn[ATTR_NUM_NBR_NON1905] ||
+		    !tbn[ATTR_IFLIST] ||
+		    !tbn[ATTR_NBRLIST] ||
+		    !tbn[ATTR_NON1905_NBRLIST] ||
+		    !tbn[ATTR_IP4LIST] ||
+		    !tbn[ATTR_IP6LIST])
 			return;
 
-		if (blobmsg_type(tbn[0]) != BLOBMSG_TYPE_STRING)
+		if (blobmsg_type(tbn[ATTR_ALID]) != BLOBMSG_TYPE_STRING)
 			return;
 
-		strncpy(node_macstr, blobmsg_data(tbn[0]), sizeof(node_macstr) - 1);
-		if (!hwaddr_aton(node_macstr, node_macaddr))
+		strncpy(node_macstr, blobmsg_data(tbn[ATTR_ALID]), sizeof(node_macstr) - 1);
+		if (!hwaddr_aton(node_macstr, node_aladdr))
 			return;
 
-		dbg("%s: Node " MACFMT "\n", __func__, MAC2STR(node_macaddr));
+		neigh_set_1905(&priv->neigh_q, node_aladdr, 1);
 
-		n = lookup_node(priv, &priv->net.devlist, node_macaddr);
+		/*
+		dbg("%s: Node " MACFMT "\n", __func__, MAC2STR(node_aladdr));
+
+		n = lookup_node(priv, &priv->net.devlist, node_aladdr);
 		if (!n) {
-			ret = add_node(priv, &priv->net.devlist, node_macaddr, true);
+			ret = add_node(priv, &priv->net.devlist, node_aladdr, true);
 			if (ret) {
-				dbg("Failed to add node " MACFMT "\n", MAC2STR(node_macaddr));
+				dbg("Failed to add node " MACFMT "\n", MAC2STR(node_aladdr));
 				return;
 			}
 		}
+		*/
 
-		//TODO: interface list of node
-		//update ageout
+		num_interface = blobmsg_check_array(tbn[ATTR_IFLIST], BLOBMSG_TYPE_TABLE);
+		num_neighbor_1905 = blobmsg_check_array(tbn[ATTR_NBRLIST], BLOBMSG_TYPE_TABLE);
+		num_neighbor_non1905 = blobmsg_check_array(tbn[ATTR_NON1905_NBRLIST], BLOBMSG_TYPE_TABLE);
+		num_ipv4 = blobmsg_check_array(tbn[ATTR_IP4LIST], BLOBMSG_TYPE_TABLE);
+		//num_ipv6 = blobmsg_check_array(tbn[ATTR_IP6LIST], BLOBMSG_TYPE_TABLE);
 
-		num_tb3 = blobmsg_check_array(tbn[3], BLOBMSG_TYPE_TABLE);
-		num_tb4 = blobmsg_check_array(tbn[4], BLOBMSG_TYPE_TABLE);
+		iter = 0;
+		/* Iterate through interfaces of node */
+		blobmsg_for_each_attr(if_attr, tbn[ATTR_IFLIST], rem4) {
+			const struct blobmsg_policy if_attrs[] = {
+				[0] = { .name = "macaddress", .type = BLOBMSG_TYPE_STRING },
+			};
+			struct blob_attr *tbif[ARRAY_SIZE(if_attrs)];
+			uint8_t if_macaddr[6] = {0};
+			char if_macstr[18] = {0};
+
+			blobmsg_parse(if_attrs, ARRAY_SIZE(if_attrs), tbif,
+				      blobmsg_data(if_attr), blobmsg_data_len(if_attr));
+
+			if (!tbif[0])
+				continue;
+
+			if (blobmsg_type(tbif[0]) != BLOBMSG_TYPE_STRING)
+				continue;
+
+			strncpy(if_macstr, blobmsg_data(tbif[0]), sizeof(if_macstr) - 1);
+			if (!hwaddr_aton(if_macstr, if_macaddr))
+				return;
+
+			neigh_set_1905_slave(&priv->neigh_q, if_macaddr, 1);
+			dbg("%s: Interface " MACFMT "\n", __func__, MAC2STR(if_macaddr));
+			iter++;
+		}
+
+		if (num_interface != iter)
+			return;
+
+
+		iter = 0;
+		/* Iterate through ipv4 addresses of node */
+		blobmsg_for_each_attr(ip4_attr, tbn[ATTR_IP4LIST], rem5) {
+			const struct blobmsg_policy ip4_attrs[] = {
+				[0] = { .name = "macaddress", .type = BLOBMSG_TYPE_STRING },
+			};
+			struct blob_attr *tbip4[ARRAY_SIZE(ip4_attrs)];
+			uint8_t if_macaddr[6] = {0};
+			char if_macstr[18] = {0};
+
+			blobmsg_parse(ip4_attrs, ARRAY_SIZE(ip4_attrs), tbip4,
+				      blobmsg_data(ip4_attr), blobmsg_data_len(ip4_attr));
+
+			if (!tbip4[0])
+				continue;
+
+			if (blobmsg_type(tbip4[0]) != BLOBMSG_TYPE_STRING)
+				continue;
+
+			strncpy(if_macstr, blobmsg_data(tbip4[0]), sizeof(if_macstr) - 1);
+			if (!hwaddr_aton(if_macstr, if_macaddr))
+				return;
+
+			neigh_set_1905_slave(&priv->neigh_q, if_macaddr, 0);
+			dbg("%s: Interface " MACFMT "\n", __func__, MAC2STR(if_macaddr));
+			iter++;
+		}
+
+		if (num_ipv4 != iter)
+			return;
 
 		/* Iterate through neighbors of node */
-		blobmsg_for_each_attr(n_attr, tbn[3], rem2) {
+		blobmsg_for_each_attr(n_attr, tbn[ATTR_NBRLIST], rem2) {
 			const struct blobmsg_policy nbr_attrs[2] = {
 				[0] = { .name = "macaddress", .type = BLOBMSG_TYPE_STRING },
 				[1] = { .name = "via", .type = BLOBMSG_TYPE_STRING },
@@ -209,12 +312,12 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int mtype,
 
 		}
 
-		if (num_tb3 != iter)
+		if (num_neighbor_1905 != iter)
 			return;
 
 		iter = 0;
 		/* Iterate through non1905-neighbors of node */
-		blobmsg_for_each_attr(nn_attr, tbn[4], rem3) {
+		blobmsg_for_each_attr(nn_attr, tbn[ATTR_NON1905_NBRLIST], rem3) {
 			const struct blobmsg_policy xbr_attrs[2] = {
 				[0] = { .name = "macaddress", .type = BLOBMSG_TYPE_STRING },
 				[1] = { .name = "via", .type = BLOBMSG_TYPE_STRING },
@@ -248,8 +351,9 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int mtype,
 			iter++;
 		}
 
-		if (num_tb4 != iter)
+		if (num_neighbor_non1905 != iter)
 			return;
+
 	}
 
 }

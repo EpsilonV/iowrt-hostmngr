@@ -814,7 +814,7 @@ uint16_t neigh_get_brport(void *nq, uint8_t *macaddr)
 	return brport;
 }
 
-int neigh_set_1905(void *nq, uint8_t *macaddr)
+int neigh_set_1905(void *nq, uint8_t *macaddr, uint8_t val)
 {
 	struct neigh_entry *e = NULL;
 
@@ -823,12 +823,12 @@ int neigh_set_1905(void *nq, uint8_t *macaddr)
 	if (!e)
 		return -1;
 
-	e->is1905 = 1;
+	e->is1905 = !!val;
 
 	return 0;
 }
 
-int neigh_set_1905_slave(void *nq, uint8_t *macaddr)
+int neigh_set_1905_slave(void *nq, uint8_t *macaddr, uint8_t val)
 {
 	struct neigh_entry *e = NULL;
 
@@ -837,7 +837,7 @@ int neigh_set_1905_slave(void *nq, uint8_t *macaddr)
 	if (!e)
 		return -1;
 
-	e->is1905_slave = 1;
+	e->is1905_slave = !!val;
 
 	return 0;
 }
@@ -855,6 +855,21 @@ bool is_neigh_1905(void *nq, uint8_t *macaddr)
 	is1905 = e->is1905 == 1 ? true : false;
 
 	return is1905;
+}
+
+bool is_neigh_1905_slave(void *nq, uint8_t *macaddr)
+{
+	struct neigh_entry *e = NULL;
+	bool is1905_slave;
+
+
+	e = neigh_lookup(nq, macaddr);
+	if (!e)
+		return false;
+
+	is1905_slave = e->is1905_slave == 1 ? true : false;
+
+	return is1905_slave;
 }
 
 int neigh_is_wifi_type(void *priv, uint8_t *macaddr)

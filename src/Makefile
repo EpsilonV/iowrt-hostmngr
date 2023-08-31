@@ -9,6 +9,8 @@ ifeq ($(CC),clang)
 	CFLAGS += -Wno-gnu-variable-sized-type-not-at-end
 endif
 
+CFLAGS += -DUSE_IEEE1905_TOPOLOGY_PLUGIN
+
 OBJS =  lookup3_hash.o \
 	util.o \
 	debug.o \
