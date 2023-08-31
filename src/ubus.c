@@ -127,30 +127,36 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 	int rem;
 	//int ret;
 
-	if (!msg || !req->priv)
+	if (!msg || !req->priv) {
+		fprintf(stderr, "%s: %d: --- error ---\n", __func__, __LINE__);
 		return;
+	}
 
 	blobmsg_parse(attrs, 2, tb, blob_data(msg), blob_len(msg));
-	if (!tb[0] || !tb[1])
+	if (!tb[0] || !tb[1]) {
+		fprintf(stderr, "%s: %d: --- error ---\n", __func__, __LINE__);
 		return;
+	}
 
 	priv = req->priv;
 	num_nodes = blobmsg_get_u32(tb[0]);
 	num_tb1 = blobmsg_check_array(tb[1], BLOBMSG_TYPE_TABLE);
-	if (num_nodes != num_tb1)
+	if (num_nodes != num_tb1) {
+		fprintf(stderr, "%s: %d: --- error ---\n", __func__, __LINE__);
 		return;
+	}
 
 	/* Iterate through nodes */
 	blobmsg_for_each_attr(cur, tb[1], rem) {
 		const struct blobmsg_policy node_attrs[] = {
-			[ATTR_ALID] = { .name = "ieee1905d", .type = BLOBMSG_TYPE_STRING },
+			[ATTR_ALID] = { .name = "ieee1905id", .type = BLOBMSG_TYPE_STRING },
 			[ATTR_NUM_IF] = { .name = "num_interface", .type = BLOBMSG_TYPE_INT32 },
 			[ATTR_NUM_NBR_1905] = { .name = "num_neighbor_1905", .type = BLOBMSG_TYPE_INT32 },
 			[ATTR_NUM_NBR_NON1905] = { .name = "num_neighbor_non1905", .type = BLOBMSG_TYPE_INT32 },
 			[ATTR_NUM_IPV4] = { .name = "num_ipv4", .type = BLOBMSG_TYPE_INT32 },
 			[ATTR_NUM_IPV6] = { .name = "num_ipv6", .type = BLOBMSG_TYPE_INT32 },
 			[ATTR_IFLIST] = { .name = "interface", .type = BLOBMSG_TYPE_ARRAY },
-			[ATTR_NBRLIST] = { .name = "neighbors", .type = BLOBMSG_TYPE_ARRAY },
+			[ATTR_NBRLIST] = { .name = "ieee1905_neighbors", .type = BLOBMSG_TYPE_ARRAY },
 			[ATTR_NON1905_NBRLIST] = { .name = "non1905_neighbors", .type = BLOBMSG_TYPE_ARRAY },
 			[ATTR_IP4LIST] = { .name = "ipv4_address", .type = BLOBMSG_TYPE_ARRAY },
 			[ATTR_IP6LIST] = { .name = "ipv6_address", .type = BLOBMSG_TYPE_ARRAY },
@@ -179,15 +185,21 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 		    !tbn[ATTR_NBRLIST] ||
 		    !tbn[ATTR_NON1905_NBRLIST] ||
 		    !tbn[ATTR_IP4LIST] ||
-		    !tbn[ATTR_IP6LIST])
+		    !tbn[ATTR_IP6LIST]) {
+			fprintf(stderr, "%s: %d: --- error ---\n", __func__, __LINE__);
 			return;
+		}
 
-		if (blobmsg_type(tbn[ATTR_ALID]) != BLOBMSG_TYPE_STRING)
+		if (blobmsg_type(tbn[ATTR_ALID]) != BLOBMSG_TYPE_STRING) {
+			fprintf(stderr, "%s: %d: --- error ---\n", __func__, __LINE__);
 			return;
+		}
 
 		strncpy(node_macstr, blobmsg_data(tbn[ATTR_ALID]), sizeof(node_macstr) - 1);
-		if (!hwaddr_aton(node_macstr, node_aladdr))
+		if (!hwaddr_aton(node_macstr, node_aladdr)) {
+			fprintf(stderr, "%s: %d: --- error ---\n", __func__, __LINE__);
 			return;
+		}
 
 		neigh_set_1905(&priv->neigh_q, node_aladdr, 1);
 
@@ -230,16 +242,20 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 				continue;
 
 			strncpy(if_macstr, blobmsg_data(tbif[0]), sizeof(if_macstr) - 1);
-			if (!hwaddr_aton(if_macstr, if_macaddr))
+			if (!hwaddr_aton(if_macstr, if_macaddr)) {
+				fprintf(stderr, "%s: %d: --- error ---\n", __func__, __LINE__);
 				return;
+			}
 
 			neigh_set_1905_slave(&priv->neigh_q, if_macaddr, 1);
 			dbg("%s: Interface " MACFMT "\n", __func__, MAC2STR(if_macaddr));
 			iter++;
 		}
 
-		if (num_interface != iter)
+		if (num_interface != iter) {
+			fprintf(stderr, "%s: %d: --- error ---\n", __func__, __LINE__);
 			return;
+		}
 
 
 		iter = 0;
@@ -262,17 +278,22 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 				continue;
 
 			strncpy(if_macstr, blobmsg_data(tbip4[0]), sizeof(if_macstr) - 1);
-			if (!hwaddr_aton(if_macstr, if_macaddr))
+			if (!hwaddr_aton(if_macstr, if_macaddr)) {
+				fprintf(stderr, "%s: %d: --- error ---\n", __func__, __LINE__);
 				return;
+			}
 
 			neigh_set_1905_slave(&priv->neigh_q, if_macaddr, 0);
 			dbg("%s: Interface " MACFMT "\n", __func__, MAC2STR(if_macaddr));
 			iter++;
 		}
 
-		if (num_ipv4 != iter)
+		if (num_ipv4 != iter) {
+			fprintf(stderr, "%s: %d: --- error ---\n", __func__, __LINE__);
 			return;
+		}
 
+		iter = 0;
 		/* Iterate through neighbors of node */
 		blobmsg_for_each_attr(n_attr, tbn[ATTR_NBRLIST], rem2) {
 			const struct blobmsg_policy nbr_attrs[2] = {
@@ -301,8 +322,10 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 				return;
 
 			strncpy(nbr_viastr, blobmsg_data(tbnbr[1]), sizeof(nbr_viastr) - 1);
-			if (!hwaddr_aton(nbr_viastr, nbr_viaaddr))
+			if (!hwaddr_aton(nbr_viastr, nbr_viaaddr)) {
+				fprintf(stderr, "%s: %d: --- error ---\n", __func__, __LINE__);
 				return;
+			}
 
 			dbg("%s: Nbr " MACFMT "\n", __func__, MAC2STR(nbr_macaddr));
 			dbg("%s: Nif " MACFMT "\n", __func__, MAC2STR(nbr_viaaddr));
@@ -310,8 +333,10 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 
 		}
 
-		if (num_neighbor_1905 != iter)
+		if (num_neighbor_1905 != iter) {
+			fprintf(stderr, "%s: %d: --- error ---\n", __func__, __LINE__);
 			return;
+		}
 
 		iter = 0;
 		/* Iterate through non1905-neighbors of node */
@@ -337,20 +362,26 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 				continue;
 
 			strncpy(xbr_macstr, blobmsg_data(tbxbr[0]), sizeof(xbr_macstr) - 1);
-			if (!hwaddr_aton(xbr_macstr, xbr_macaddr))
+			if (!hwaddr_aton(xbr_macstr, xbr_macaddr)) {
+				fprintf(stderr, "%s: %d: --- error ---\n", __func__, __LINE__);
 				return;
+			}
 
 			strncpy(xbr_viastr, blobmsg_data(tbxbr[1]), sizeof(xbr_viastr) - 1);
-			if (!hwaddr_aton(xbr_viastr, xbr_viaaddr))
+			if (!hwaddr_aton(xbr_viastr, xbr_viaaddr)) {
+				fprintf(stderr, "%s: %d: --- error ---\n", __func__, __LINE__);
 				return;
+			}
 
 			dbg("%s: Xbr " MACFMT "\n", __func__, MAC2STR(xbr_macaddr));
 			dbg("%s: Xif " MACFMT "\n", __func__, MAC2STR(xbr_viaaddr));
 			iter++;
 		}
 
-		if (num_neighbor_non1905 != iter)
+		if (num_neighbor_non1905 != iter) {
+			fprintf(stderr, "%s: %d: --- error ---\n", __func__, __LINE__);
 			return;
+		}
 
 	}
 
@@ -371,8 +402,8 @@ int hostmngr_get_1905_topology(struct hostmngr_private *p)
 	ret = ubus_invoke(p->bus, id, "dump", bb.head,
 			  hostmngr_1905topology_cb, p, 2000);
 	if (ret) {
-		//dbg("Failed 'ieee1905.topology dump' (ret = %s)\n",
-		//	ubus_strerror(ret));
+		dbg("Failed 'ieee1905.topology dump' (ret = %s)\n",
+		    ubus_strerror(ret));
 	}
 
 	blob_buf_free(&bb);
