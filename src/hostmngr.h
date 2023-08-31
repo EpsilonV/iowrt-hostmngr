@@ -268,12 +268,19 @@ struct hostmngr_datamodel {
 struct hostmngr_private {
 	struct hostmngr_config cfg;
 	atimer_t hbtimer;
+	atimer_t topotimer;
 	atimer_t refreshtimer;
 	int num_local_interfaces;
 	struct list_head iflist;	/* list of struct local_interface */
 	struct neigh_queue neigh_q;
+
 	struct neigh_flow_table nftable;
+
 	struct hostmngr_datamodel net;
+
+	bool use_ieee1905;
+	uint32_t i1905;
+	uint32_t i1905_topology;
 
 	struct ubus_context *bus;
 	struct ubus_object obj;

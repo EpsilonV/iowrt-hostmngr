@@ -98,6 +98,181 @@ uint32_t lookup_object(void *bus, const char *objname)
 	return id;
 }
 
+static void hostmngr_1905topology_cb(struct ubus_request *req, int mtype,
+				      struct blob_attr *msg)
+{
+	const struct blobmsg_policy attrs[2] = {
+		[0] = { .name = "num_nodes", .type = BLOBMSG_TYPE_INT32 },
+		[1] = { .name = "nodes", .type = BLOBMSG_TYPE_ARRAY },
+	};
+	struct hostmngr_private *priv;
+	struct blob_attr *tb[2];
+	struct blob_attr *cur;
+	int num_nodes, num_tb1;
+	int rem;
+	int ret;
+
+	if (!msg || !req->priv) {
+		dbg("%s: msg = NULL\n", __func__);
+		return;
+	}
+
+	blobmsg_parse(attrs, 2, tb, blob_data(msg), blob_len(msg));
+	if (!tb[0] || !tb[1])
+		return;
+
+	priv = req->priv;
+	num_nodes = blobmsg_get_u32(tb[0]);
+	num_tb1 = blobmsg_check_array(tb[1], BLOBMSG_TYPE_TABLE);
+	if (num_nodes != num_tb1)
+		return;
+
+	/* Iterate through nodes */
+	blobmsg_for_each_attr(cur, tb[1], rem) {
+		const struct blobmsg_policy node_attrs[5] = {
+			[0] = { .name = "macaddress", .type = BLOBMSG_TYPE_STRING },
+			[1] = { .name = "num_neighbors", .type = BLOBMSG_TYPE_INT32 },
+			[2] = { .name = "num_non1905_neighbors", .type = BLOBMSG_TYPE_INT32 },
+			[3] = { .name = "neighbors", .type = BLOBMSG_TYPE_ARRAY },
+			[4] = { .name = "non1905_neighbors", .type = BLOBMSG_TYPE_ARRAY },
+		};
+		struct blob_attr *tbn[5], *n_attr, *nn_attr;
+		uint8_t node_macaddr[6] = {0};
+		char node_macstr[18] = {0};
+		int num_tb3, num_tb4;
+		struct node *n;
+		int rem2, rem3;
+		int iter = 0;
+
+		blobmsg_parse(node_attrs, 5, tbn, blobmsg_data(cur), blobmsg_len(cur));
+		if (!tbn[0] || !tbn[1] || !tbn[2])
+			return;
+
+		if (blobmsg_type(tbn[0]) != BLOBMSG_TYPE_STRING)
+			return;
+
+		strncpy(node_macstr, blobmsg_data(tbn[0]), sizeof(node_macstr) - 1);
+		if (!hwaddr_aton(node_macstr, node_macaddr))
+			return;
+
+		dbg("%s: Node " MACFMT "\n", __func__, MAC2STR(node_macaddr));
+
+		n = lookup_node(priv, &priv->net.devlist, node_macaddr);
+		if (!n) {
+			ret = add_node(priv, &priv->net.devlist, node_macaddr, true);
+			if (ret) {
+				dbg("Failed to add node " MACFMT "\n", MAC2STR(node_macaddr));
+				return;
+			}
+		}
+
+		//TODO: interface list of node
+		//update ageout
+
+		num_tb3 = blobmsg_check_array(tbn[3], BLOBMSG_TYPE_TABLE);
+		num_tb4 = blobmsg_check_array(tbn[4], BLOBMSG_TYPE_TABLE);
+
+		/* Iterate through neighbors of node */
+		blobmsg_for_each_attr(n_attr, tbn[3], rem2) {
+			const struct blobmsg_policy nbr_attrs[2] = {
+				[0] = { .name = "macaddress", .type = BLOBMSG_TYPE_STRING },
+				[1] = { .name = "via", .type = BLOBMSG_TYPE_STRING },
+			};
+			struct blob_attr *tbnbr[2];
+			uint8_t nbr_macaddr[6] = {0};
+			uint8_t nbr_viaaddr[6] = {0};
+			char nbr_macstr[18] = {0};
+			char nbr_viastr[18] = {0};
+
+
+			blobmsg_parse(nbr_attrs, 2, tbnbr, blobmsg_data(n_attr), blobmsg_len(n_attr));
+			if (!tbnbr[0] || !tbnbr[1])
+				continue;
+
+			if (blobmsg_type(tbnbr[0]) != BLOBMSG_TYPE_STRING)
+				continue;
+
+			if (blobmsg_type(tbnbr[0]) != BLOBMSG_TYPE_STRING)
+				continue;
+
+			strncpy(nbr_macstr, blobmsg_data(tbnbr[0]), sizeof(nbr_macstr) - 1);
+			if (!hwaddr_aton(nbr_macstr, nbr_macaddr))
+				return;
+
+			strncpy(nbr_viastr, blobmsg_data(tbnbr[1]), sizeof(nbr_viastr) - 1);
+			if (!hwaddr_aton(nbr_viastr, nbr_viaaddr))
+				return;
+
+			dbg("%s: Nbr " MACFMT "\n", __func__, MAC2STR(nbr_macaddr));
+			dbg("%s: Nif " MACFMT "\n", __func__, MAC2STR(nbr_viaaddr));
+			iter++;
+
+		}
+
+		if (num_tb3 != iter)
+			return;
+
+		iter = 0;
+		/* Iterate through non1905-neighbors of node */
+		blobmsg_for_each_attr(nn_attr, tbn[4], rem3) {
+			const struct blobmsg_policy xbr_attrs[2] = {
+				[0] = { .name = "macaddress", .type = BLOBMSG_TYPE_STRING },
+				[1] = { .name = "via", .type = BLOBMSG_TYPE_STRING },
+			};
+			struct blob_attr *tbxbr[2];
+			uint8_t xbr_macaddr[6] = {0};
+			uint8_t xbr_viaaddr[6] = {0};
+			char xbr_macstr[18] = {0};
+			char xbr_viastr[18] = {0};
+
+			blobmsg_parse(xbr_attrs, 2, tbxbr, blobmsg_data(nn_attr), blobmsg_data_len(nn_attr));
+			if (!tbxbr[0] || !tbxbr[1])
+				continue;
+
+			if (blobmsg_type(tbxbr[0]) != BLOBMSG_TYPE_STRING)
+				continue;
+
+			if (blobmsg_type(tbxbr[0]) != BLOBMSG_TYPE_STRING)
+				continue;
+
+			strncpy(xbr_macstr, blobmsg_data(tbxbr[0]), sizeof(xbr_macstr) - 1);
+			if (!hwaddr_aton(xbr_macstr, xbr_macaddr))
+				return;
+
+			strncpy(xbr_viastr, blobmsg_data(tbxbr[1]), sizeof(xbr_viastr) - 1);
+			if (!hwaddr_aton(xbr_viastr, xbr_viaaddr))
+				return;
+
+			dbg("%s: Xbr " MACFMT "\n", __func__, MAC2STR(xbr_macaddr));
+			dbg("%s: Xif " MACFMT "\n", __func__, MAC2STR(xbr_viaaddr));
+			iter++;
+		}
+
+		if (num_tb4 != iter)
+			return;
+	}
+
+}
+
+int hostmngr_get_1905_topology(struct hostmngr_private *p)
+{
+	struct blob_buf bb;
+	int ret;
+
+	/* ubus call ieee1905.topology show */
+	memset(&bb, 0, sizeof(struct blob_buf));
+	blob_buf_init(&bb, 0);
+	ret = ubus_invoke(p->bus, p->i1905_topology, "show", bb.head,
+			  hostmngr_1905topology_cb, p, 2000);
+	if (ret) {
+		//dbg("Failed 'ieee1905.topology show' (ret = %s)\n",
+		//	ubus_strerror(ret));
+	}
+
+	blob_buf_free(&bb);
+	return ret;
+}
+
 static void hostmngr_network_interface_dump_cb(struct ubus_request *req,
 						int mtype,
 						struct blob_attr *msg)
@@ -171,8 +346,7 @@ int hostmngr_get_interface_network(struct hostmngr_private *priv)
 	return ret;
 }
 
-static void hostmngr_topology_dump_cb(struct ubus_request *req, int type,
-				      struct blob_attr *msg)
+void hostmngr_topology_dump_cb(struct ubus_request *req, int type, struct blob_attr *msg)
 {
 	struct blob_buf *bb = (struct blob_buf *)req->priv;
 	struct json_object *jmsg;
@@ -204,17 +378,13 @@ int hostmngr_ubus_dump_topology(struct ubus_context *ctx, struct ubus_object *ob
 			struct blob_attr *msg)
 {
 	struct hostmngr_private *p = container_of(obj, struct hostmngr_private, obj);
-#ifdef USE_IEEE1905_TOPOLOGY_PLUGIN
-	const char *objname = "ieee1905.topology";
-#else
-	const char *objname = "topology";
-#endif
+	const char *topology_objname = "topology";
 	struct blob_buf bi = {0};
 	struct blob_buf bo = {0};
 	uint32_t id;
 	int ret;
 
-	id = lookup_object(p->bus, objname);
+	id = lookup_object(p->bus, topology_objname);
 	if (id == OBJECT_INVALID)
 		return UBUS_STATUS_OK;
 

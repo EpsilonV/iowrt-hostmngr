@@ -689,18 +689,41 @@ void heartbeat_timer_cb(atimer_t *t)
 	timer_set(t, 1000);
 }
 
+void hostmngr_timer_cb(atimer_t *t)
+{
+	//struct hostmngr_private *p = container_of(t, struct hostmngr_private, topotimer);
+
+	timer_set(t, 60000);
+}
+
 static void hostmngr_periodic_refresh(atimer_t *t)
 {
 	struct hostmngr_private *p = container_of(t, struct hostmngr_private, refreshtimer);
 
-	UNUSED(p);
-	timer_set(t, 10000);
+	hostmngr_get_1905_topology(p);
+	timer_set(t, 5000);
 }
 
 int hostmngr_init_private(struct hostmngr_private *priv, void *useropts)
 {
 	int ret;
 
+#if 0
+	priv->use_ieee1905 = false;
+	priv->i1905 = lookup_object(priv->bus, IEEE1905_OBJECT);
+	if (priv->i1905 != OBJECT_INVALID) {
+		dbg("%s: Successfully got %s object (id = %u)\n",
+			__func__, IEEE1905_OBJECT, priv->i1905);
+		priv->i1905_topology = lookup_object(priv->bus, IEEE1905_TOPOLOGY_OBJECT);
+		if (priv->i1905_topology != OBJECT_INVALID) {
+			dbg("%s: Successfully got %s object (id = %u)\n",
+				__func__, IEEE1905_TOPOLOGY_OBJECT, priv->i1905_topology);
+			priv->use_ieee1905 = true;
+		}
+	} else {
+		dbg("%s: Failed to get %s object\n", __func__, IEEE1905_OBJECT);
+	}
+#endif
 	INIT_LIST_HEAD(&priv->iflist);
 	ret = hostmngr_enumerate_interfaces(priv);
 	if (!ret)
@@ -789,9 +812,11 @@ int hostmngr_init(void **priv, void *opts)
 		goto out_err;
 
 	timer_init(&p->hbtimer, heartbeat_timer_cb);
+	timer_init(&p->topotimer, hostmngr_timer_cb);
 	timer_init(&p->refreshtimer, hostmngr_periodic_refresh);
 
 	timer_set(&p->hbtimer, 1000);
+	timer_set(&p->topotimer, 1500);
 	timer_set(&p->refreshtimer, 1000);
 
 	*priv = p;
@@ -817,6 +842,7 @@ int hostmngr_exit(void *handle)
 	if (!priv)
 		return 0;
 
+	timer_del(&priv->topotimer);
 	timer_del(&priv->hbtimer);
 	timer_del(&priv->refreshtimer);
 
