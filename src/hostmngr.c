@@ -689,19 +689,12 @@ void heartbeat_timer_cb(atimer_t *t)
 	timer_set(t, 1000);
 }
 
-void hostmngr_timer_cb(atimer_t *t)
-{
-	//struct hostmngr_private *p = container_of(t, struct hostmngr_private, topotimer);
-
-	timer_set(t, 60000);
-}
-
 static void hostmngr_periodic_refresh(atimer_t *t)
 {
 	struct hostmngr_private *p = container_of(t, struct hostmngr_private, refreshtimer);
 
 	hostmngr_get_1905_topology(p);
-	timer_set(t, 5000);
+	timer_set(t, 11000);
 }
 
 int hostmngr_init_private(struct hostmngr_private *priv, void *useropts)
@@ -812,12 +805,10 @@ int hostmngr_init(void **priv, void *opts)
 		goto out_err;
 
 	timer_init(&p->hbtimer, heartbeat_timer_cb);
-	timer_init(&p->topotimer, hostmngr_timer_cb);
 	timer_init(&p->refreshtimer, hostmngr_periodic_refresh);
 
 	timer_set(&p->hbtimer, 1000);
-	timer_set(&p->topotimer, 1500);
-	timer_set(&p->refreshtimer, 1000);
+	timer_set(&p->refreshtimer, 2000);
 
 	*priv = p;
 	return 0;
@@ -842,7 +833,6 @@ int hostmngr_exit(void *handle)
 	if (!priv)
 		return 0;
 
-	timer_del(&priv->topotimer);
 	timer_del(&priv->hbtimer);
 	timer_del(&priv->refreshtimer);
 

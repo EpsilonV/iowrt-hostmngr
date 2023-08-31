@@ -268,7 +268,6 @@ struct hostmngr_datamodel {
 struct hostmngr_private {
 	struct hostmngr_config cfg;
 	atimer_t hbtimer;
-	atimer_t topotimer;
 	atimer_t refreshtimer;
 	int num_local_interfaces;
 	struct list_head iflist;	/* list of struct local_interface */

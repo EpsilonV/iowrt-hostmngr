@@ -98,8 +98,8 @@ uint32_t lookup_object(void *bus, const char *objname)
 	return id;
 }
 
-static void hostmngr_1905topology_cb(struct ubus_request *req, int mtype,
-				      struct blob_attr *msg)
+static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
+				     struct blob_attr *msg)
 {
 	const struct blobmsg_policy attrs[2] = {
 		[0] = { .name = "num_nodes", .type = BLOBMSG_TYPE_INT32 },
@@ -127,10 +127,8 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int mtype,
 	int rem;
 	//int ret;
 
-	if (!msg || !req->priv) {
-		dbg("%s: msg = NULL\n", __func__);
+	if (!msg || !req->priv)
 		return;
-	}
 
 	blobmsg_parse(attrs, 2, tb, blob_data(msg), blob_len(msg));
 	if (!tb[0] || !tb[1])
@@ -360,16 +358,20 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int mtype,
 
 int hostmngr_get_1905_topology(struct hostmngr_private *p)
 {
-	struct blob_buf bb;
+	const char *objname = "ieee1905.topology";
+	struct blob_buf bb = {0};
+	uint32_t id;
 	int ret;
 
-	/* ubus call ieee1905.topology show */
-	memset(&bb, 0, sizeof(struct blob_buf));
+	id = lookup_object(p->bus, objname);
+	if (id == OBJECT_INVALID)
+		return UBUS_STATUS_OK;
+
 	blob_buf_init(&bb, 0);
-	ret = ubus_invoke(p->bus, p->i1905_topology, "show", bb.head,
+	ret = ubus_invoke(p->bus, id, "dump", bb.head,
 			  hostmngr_1905topology_cb, p, 2000);
 	if (ret) {
-		//dbg("Failed 'ieee1905.topology show' (ret = %s)\n",
+		//dbg("Failed 'ieee1905.topology dump' (ret = %s)\n",
 		//	ubus_strerror(ret));
 	}
 
@@ -482,13 +484,13 @@ int hostmngr_ubus_dump_topology(struct ubus_context *ctx, struct ubus_object *ob
 			struct blob_attr *msg)
 {
 	struct hostmngr_private *p = container_of(obj, struct hostmngr_private, obj);
-	const char *topology_objname = "topology";
+	const char *objname = "ieee1905.topology";
 	struct blob_buf bi = {0};
 	struct blob_buf bo = {0};
 	uint32_t id;
 	int ret;
 
-	id = lookup_object(p->bus, topology_objname);
+	id = lookup_object(p->bus, objname);
 	if (id == OBJECT_INVALID)
 		return UBUS_STATUS_OK;
 
@@ -590,6 +592,9 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 
 			//if (e->unreachable)
 			//	continue;
+
+			if (e->is1905_slave)
+				continue;
 
 			neigh_update_ip_entry_stats(p, &e->ipv4, e);
 
