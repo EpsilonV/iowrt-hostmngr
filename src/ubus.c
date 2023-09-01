@@ -284,6 +284,7 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 			}
 
 			neigh_set_1905_slave(&priv->neigh_q, if_macaddr, 0);
+			neigh_set_1905(&priv->neigh_q, if_macaddr, 1);
 			dbg("%s: Interface " MACFMT "\n", __func__, MAC2STR(if_macaddr));
 			iter++;
 		}
