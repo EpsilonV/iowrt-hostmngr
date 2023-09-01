@@ -194,6 +194,9 @@ int neigh_history_enqueue(void *priv, struct neigh_entry *n, uint32_t timeout)
 		}
 
 		he->is1905 = n->is1905;
+		he->is1905_slave = n->is1905_slave;
+		he->is1905_link = n->is1905_link;
+		memcpy(he->aladdr, n->aladdr, 6);
 		he->lastchange = n->lastchange;
 
 		dbg("Update history stats: +ul-pkts = %ju, +dl-pkts = %ju\n",
@@ -222,6 +225,9 @@ int neigh_history_enqueue(void *priv, struct neigh_entry *n, uint32_t timeout)
 		}
 
 		he->is1905 = n->is1905;
+		he->is1905_slave = n->is1905_slave;
+		he->is1905_link = n->is1905_link;
+		memcpy(he->aladdr, n->aladdr, 6);
 		he->lastchange = n->lastchange;
 
 		/* stop ageing history as neigh is live */
@@ -272,6 +278,9 @@ int neigh_history_entry_add(void *priv, struct neigh_history_entry *he)
 	strncpy(e->ifname, he->ifname, 16);
 	e->lastchange = he->lastchange;
 	e->is1905 = he->is1905;
+	e->is1905_slave = he->is1905_slave;
+	e->is1905_link = he->is1905_link;
+	memcpy(e->aladdr, he->aladdr, 6);
 
 	e->ws.ul_packets = he->ws.ul_packets;
 	e->ws.ul_bytes = he->ws.ul_bytes;
@@ -380,6 +389,9 @@ static void neigh_entry_delete(struct neigh_entry *e)
 			he->state = e->state;
 			he->type = e->type;
 			he->is1905 = e->is1905;
+			he->is1905_slave = e->is1905_slave;
+			he->is1905_link = e->is1905_link;
+			memcpy(he->aladdr, e->aladdr, 6);
 			he->lastchange = e->lastchange;
 			memcpy(&he->ip, &e->ipv4, sizeof(struct ip_address));
 			if (e->ifname[0] != '\0') {
@@ -823,12 +835,13 @@ int neigh_set_1905(void *nq, uint8_t *macaddr, uint8_t val)
 	if (!e)
 		return -1;
 
+	memcpy(e->aladdr, macaddr, 6);
 	e->is1905 = !!val;
 
 	return 0;
 }
 
-int neigh_set_1905_slave(void *nq, uint8_t *macaddr, uint8_t val)
+int neigh_set_1905_slave(void *nq, uint8_t *macaddr, uint8_t *aladdr, uint8_t val)
 {
 	struct neigh_entry *e = NULL;
 
@@ -837,7 +850,26 @@ int neigh_set_1905_slave(void *nq, uint8_t *macaddr, uint8_t val)
 	if (!e)
 		return -1;
 
+	if (aladdr)
+		memcpy(e->aladdr, aladdr, 6);
+
 	e->is1905_slave = !!val;
+
+	return 0;
+}
+
+int neigh_set_1905_link(void *nq, uint8_t *macaddr, uint8_t *aladdr, uint8_t val)
+{
+	struct neigh_entry *e = NULL;
+
+
+	e = neigh_lookup(nq, macaddr);
+	if (!e)
+		return -1;
+
+	if (aladdr)
+		memcpy(e->aladdr, aladdr, 6);
+	e->is1905_link = !!val;
 
 	return 0;
 }

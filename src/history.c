@@ -30,6 +30,7 @@ int neigh_history_add_entry_json(struct json_object *jarray,
 {
 	struct json_object *e, *es;
 	char macstr[18] = {0};
+	char alstr[18] = {0};
 	char ipstr[128] = {0};
 	int remtime;
 
@@ -37,6 +38,7 @@ int neigh_history_add_entry_json(struct json_object *jarray,
 		return -1;
 
 	hwaddr_ntoa(he->macaddr, macstr);
+	hwaddr_ntoa(he->aladdr, alstr);
 	remtime = timer_remaining_ms(&he->delete_timer) / 1000;
 	inet_ntop(he->ip.family, &he->ip.addr, ipstr, sizeof(ipstr));
 
@@ -52,6 +54,9 @@ int neigh_history_add_entry_json(struct json_object *jarray,
 	json_object_object_add(e, "ageout", json_object_new_int(remtime));
 	json_object_object_add(e, "mediatype", json_object_new_int(he->type));
 	json_object_object_add(e, "is1905", json_object_new_int(he->is1905));
+	json_object_object_add(e, "is1905_interface", json_object_new_int(he->is1905_slave));
+	json_object_object_add(e, "is1905_link", json_object_new_int(he->is1905_link));
+	json_object_object_add(e, "ieee1905id", json_object_new_string(alstr));
 	json_object_object_add(e, "stats", es);
 	json_object_object_add(es, "tx_packets", json_object_new_int64(he->ws.ul_packets));
 	json_object_object_add(es, "tx_bytes", json_object_new_int64(he->ws.ul_bytes));
@@ -157,6 +162,9 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 		struct json_object *je, *je_ws;
 		char macstr[18] = {0};
 		char ipstr[128] = {0};
+		char alstr[18] = {0};
+		int is1905_slave = 0;
+		int is1905_link = 0;
 		int createtime = 0;
 		int lastchange = 0;
 		int lastseen = 0;
@@ -179,6 +187,14 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 		json_get_key_value(je, "ageout", &timeout);
 		json_get_key_value(je, "mediatype", &type);
 		json_get_key_value(je, "is1905", &is1905);
+		json_get_key_value(je, "is1905_interface", &is1905_slave);
+		json_get_key_value(je, "is1905_link", &is1905_link);
+		json_get_key_value(je, "ieee1905id", alstr);
+		if (!hwaddr_aton(alstr, he.aladdr)) {
+			dbg("Invalid alid in history!\n");
+			return -1;
+		}
+
 		json_object_object_get_ex(je, "stats", &je_ws);
 		json_get_key_value(je_ws, "tx_packets", &he.ws.ul_packets);
 		json_get_key_value(je_ws, "tx_bytes", &he.ws.ul_bytes);
@@ -198,6 +214,8 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 		he.lastseen = lastseen;
 		he.timeout = timeout;
 		he.is1905 = is1905;
+		he.is1905_slave = is1905_slave;
+		he.is1905_link = is1905_link;
 		he.type = type;
 
 		dbg("macstr = '%s' (macaddr = " MACFMT" )\n", macstr, MAC2STR(he.macaddr));
@@ -209,6 +227,9 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 		dbg("remtime = %u\n", he.timeout);
 		dbg("mediatype = %d\n", he.type);
 		dbg("is1905 = %d\n", he.is1905);
+		dbg("is1905_interface = %d\n", he.is1905_slave);
+		dbg("is1905_link = %d\n", he.is1905_link);
+		dbg("ieee1905id = '%s' (macaddr = " MACFMT" )\n", alstr, MAC2STR(he.aladdr));
 		dbg("tx-packets = %ju\n", (uintmax_t)he.ws.ul_packets);
 		dbg("tx-bytes = %ju\n", (uintmax_t)he.ws.ul_bytes);
 		dbg("rx-packets = %ju\n", (uintmax_t)he.ws.dl_packets);

@@ -247,7 +247,7 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 				return;
 			}
 
-			neigh_set_1905_slave(&priv->neigh_q, if_macaddr, 1);
+			neigh_set_1905_slave(&priv->neigh_q, if_macaddr, node_aladdr, 1);
 			dbg("%s: Interface " MACFMT "\n", __func__, MAC2STR(if_macaddr));
 			iter++;
 		}
@@ -283,8 +283,7 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 				return;
 			}
 
-			neigh_set_1905_slave(&priv->neigh_q, if_macaddr, 0);
-			neigh_set_1905(&priv->neigh_q, if_macaddr, 1);
+			neigh_set_1905_link(&priv->neigh_q, if_macaddr, node_aladdr, 1);
 			dbg("%s: Interface " MACFMT "\n", __func__, MAC2STR(if_macaddr));
 			iter++;
 		}
@@ -568,7 +567,8 @@ int hostmngr_ubus_show_arptable(struct ubus_context *ctx, struct ubus_object *ob
 			hwaddr_ntoa(e->macaddr, macstr);
 			blobmsg_add_string(&bb, "macaddr", macstr);
 			blobmsg_add_u8(&bb, "is1905", e->is1905 ? true : false);
-			blobmsg_add_u8(&bb, "is1905_slave", e->is1905_slave ? true : false);
+			blobmsg_add_u8(&bb, "is1905_interface", e->is1905_slave ? true : false);
+			blobmsg_add_u8(&bb, "is1905_link", e->is1905_link ? true : false);
 			blobmsg_add_u32(&bb, "ndm_state", e->state);
 
 			brport = neigh_get_brport(q, e->macaddr);
@@ -615,6 +615,7 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			char statestr[128] = {0};
 			char ipstr[128] = {0};
 			char *ifname = NULL;
+			char alstr[18] = {0};
 			char tbuf[64] = {0};
 			long leasetime_rem;
 			char *net = NULL;
@@ -625,7 +626,7 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			//if (e->unreachable)
 			//	continue;
 
-			if (e->is1905_slave)
+			if (e->is1905 || (e->is1905_slave && !e->is1905_link))
 				continue;
 
 			neigh_update_ip_entry_stats(p, &e->ipv4, e);
@@ -651,7 +652,14 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			blobmsg_add_string(&bb, "address_source", e->ipv4_type_dhcp ? "DHCP": "Static");
 			blobmsg_add_u32(&bb, "lease_time_remaining", leasetime_rem);
 			blobmsg_add_string(&bb, "interface_type", interface_type2str(e->type));
-			blobmsg_add_u8(&bb, "is1905", e->is1905 ? true : false);
+			if (e->is1905_link) {
+				blobmsg_add_u8(&bb, "is1905", true);
+				hwaddr_ntoa(e->aladdr, alstr);
+				blobmsg_add_string(&bb, "ieee1905id", alstr);
+			} else {
+				blobmsg_add_u8(&bb, "is1905", false);
+			}
+
 			blobmsg_add_string(&bb, "link_macaddr", "");	//TODO
 			rtnl_neigh_state2str(e->state, statestr, sizeof(statestr));
 			blobmsg_add_string(&bb, "ndm_state", statestr);
@@ -717,6 +725,7 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 		hlist_for_each_entry(he, &q->history[i], hlist) {
 			struct ip_address_entry *ipv4, *ipv6;
 			char ipstr[128] = {0};
+			char alstr[18] = {0};
 			char tbuf[64] = {0};
 			char *net = NULL;
 			struct tm *t;
@@ -724,6 +733,9 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 
 
 			if (he->alive)
+				continue;
+
+			if (he->is1905 || (he->is1905_slave && !he->is1905_link))
 				continue;
 
 			aa = blobmsg_open_table(&bb, "");
@@ -743,7 +755,13 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			blobmsg_add_string(&bb, "address_source", he->ipv4_type_dhcp ? "DHCP": "Static");
 			blobmsg_add_u32(&bb, "lease_time_remaining", 0);
 			blobmsg_add_string(&bb, "interface_type", interface_type2str(he->type));
-			blobmsg_add_u8(&bb, "is1905", he->is1905 ? true : false);
+			if (he->is1905_link) {
+				blobmsg_add_u8(&bb, "is1905", true);
+				hwaddr_ntoa(he->aladdr, alstr);
+				blobmsg_add_string(&bb, "ieee1905id", alstr);
+			} else {
+				blobmsg_add_u8(&bb, "is1905", false);
+			}
 			blobmsg_add_string(&bb, "link_macaddr", "");	//TODO
 			blobmsg_add_string(&bb, "ndm_state", "Unknown");
 			blobmsg_add_u32(&bb, "num_tcp", 0);
@@ -848,6 +866,14 @@ int hostmngr_ubus_show_history(struct ubus_context *ctx, struct ubus_object *obj
 			blobmsg_add_u8(&bb, "alive", e->alive ? true : false);
 			blobmsg_add_string(&bb, "interface_type", interface_type2str(e->type));
 			blobmsg_add_u8(&bb, "is1905", e->is1905 ? true : false);
+			blobmsg_add_u8(&bb, "is1905_interface", e->is1905_slave ? true : false);
+			blobmsg_add_u8(&bb, "is1905_link", e->is1905_link ? true : false);
+			if (e->is1905_link) {
+				char alstr[18] = {0};
+
+				hwaddr_ntoa(e->aladdr, alstr);
+				blobmsg_add_string(&bb, "ieee1905id", alstr);
+			}
 
 			wt = blobmsg_open_table(&bb, "stats");
 			blobmsg_add_u64(&bb, "tx_packets", e->ws.ul_packets);
