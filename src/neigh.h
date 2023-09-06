@@ -121,6 +121,13 @@ struct neigh_history_entry {
 extern void neigh_history_free(void *q);
 extern struct neigh_history_entry *neigh_history_lookup(void *nq, uint8_t *macaddr);
 
+int neigh_history_entry_set_1905(void *nq, uint8_t *macaddr, uint8_t val);
+int neigh_history_entry_set_1905_slave(void *nq, uint8_t *macaddr,
+				       uint8_t *aladdr, uint8_t val);
+
+int neigh_history_entry_set_1905_link(void *nq, uint8_t *macaddr,
+				      uint8_t *aladdr, uint8_t val);
+
 struct neigh_queue {
 	struct hlist_head table[NEIGH_ENTRIES_MAX];	/* hashtable of struct neigh_entry */
 	struct hlist_head history[NEIGH_ENTRIES_MAX];	/* hashtable of struct neigh_entry */

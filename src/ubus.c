@@ -202,6 +202,7 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 		}
 
 		neigh_set_1905(&priv->neigh_q, node_aladdr, 1);
+		neigh_history_entry_set_1905(&priv->neigh_q, node_aladdr, 1);
 
 		/*
 		dbg("%s: Node " MACFMT "\n", __func__, MAC2STR(node_aladdr));
@@ -248,6 +249,7 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 			}
 
 			neigh_set_1905_slave(&priv->neigh_q, if_macaddr, node_aladdr, 1);
+			neigh_history_entry_set_1905_slave(&priv->neigh_q, if_macaddr, node_aladdr, 1);
 			dbg("%s: Interface " MACFMT "\n", __func__, MAC2STR(if_macaddr));
 			iter++;
 		}
@@ -284,6 +286,7 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 			}
 
 			neigh_set_1905_link(&priv->neigh_q, if_macaddr, node_aladdr, 1);
+			neigh_history_entry_set_1905_link(&priv->neigh_q, if_macaddr, node_aladdr, 1);
 			dbg("%s: Interface " MACFMT "\n", __func__, MAC2STR(if_macaddr));
 			iter++;
 		}
@@ -626,8 +629,10 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			//if (e->unreachable)
 			//	continue;
 
-			if (e->is1905 || (e->is1905_slave && !e->is1905_link))
+			if (e->is1905 || (e->is1905_slave && !e->is1905_link)) {
+				dbg("%s: skipping entry " MACFMT"\n", __func__, MAC2STR(e->macaddr));
 				continue;
+			}
 
 			neigh_update_ip_entry_stats(p, &e->ipv4, e);
 
@@ -732,11 +737,17 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			void *wt;
 
 
-			if (he->alive)
+			if (he->alive) {
+				dbg("%s: skipping alive history entry " MACFMT"\n",
+				    __func__, MAC2STR(he->macaddr));
 				continue;
+			}
 
-			if (he->is1905 || (he->is1905_slave && !he->is1905_link))
+			if (he->is1905 || (he->is1905_slave && !he->is1905_link)) {
+				dbg("%s: skipping history entry " MACFMT"\n",
+				    __func__, MAC2STR(he->macaddr));
 				continue;
+			}
 
 			aa = blobmsg_open_table(&bb, "");
 			hwaddr_ntoa(he->macaddr, macstr);

@@ -337,6 +337,62 @@ void neigh_history_free(void *nq)
 	neigh_history_flush(q);
 }
 
+int neigh_history_entry_set_1905(void *nq, uint8_t *macaddr, uint8_t val)
+{
+	struct neigh_history_entry *he = NULL;
+
+
+	he = neigh_history_lookup(nq, macaddr);
+	if (!he)
+		return -1;
+
+	memcpy(he->aladdr, macaddr, 6);
+	he->is1905 = !!val;
+	dbg("%s: set " MACFMT " is1905 = %d\n", __func__,
+	    MAC2STR(he->macaddr), he->is1905);
+
+	return 0;
+}
+
+int neigh_history_entry_set_1905_slave(void *nq, uint8_t *macaddr,
+				       uint8_t *aladdr, uint8_t val)
+{
+	struct neigh_history_entry *he = NULL;
+
+
+	he = neigh_history_lookup(nq, macaddr);
+	if (!he)
+		return -1;
+
+	if (aladdr)
+		memcpy(he->aladdr, aladdr, 6);
+
+	he->is1905_slave = !!val;
+	dbg("%s: set " MACFMT " is1905_slave = %d\n", __func__,
+	    MAC2STR(he->macaddr), he->is1905_slave);
+
+	return 0;
+}
+
+int neigh_history_entry_set_1905_link(void *nq, uint8_t *macaddr,
+				      uint8_t *aladdr, uint8_t val)
+{
+	struct neigh_history_entry *he = NULL;
+
+
+	he = neigh_history_lookup(nq, macaddr);
+	if (!he)
+		return -1;
+
+	if (aladdr)
+		memcpy(he->aladdr, aladdr, 6);
+	he->is1905_link = !!val;
+	dbg("%s: set " MACFMT " is1905_link = %d\n", __func__,
+	    MAC2STR(he->macaddr), he->is1905_link);
+
+	return 0;
+}
+
 struct neigh_entry *neigh_entry_create(void *priv, uint8_t *macaddr, uint16_t state,
 				       const char *ifname, enum neigh_type type,
 				       uint32_t timeout, void *cookie)
