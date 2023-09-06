@@ -280,6 +280,7 @@ struct hostmngr_private {
 	bool use_ieee1905;
 	uint32_t i1905;
 	uint32_t i1905_topology;
+	uint8_t ieee1905id[6];
 
 	struct ubus_context *bus;
 	struct ubus_object obj;
@@ -307,6 +308,7 @@ void hostmngr_unregister_nlevents(struct hostmngr_private *priv);
 
 uint32_t lookup_object(void *bus, const char *objname);
 int hostmngr_get_1905_topology(struct hostmngr_private *p);
+int hostmngr_get_1905_aladdr(struct hostmngr_private *p);
 int hostmngr_get_interface_network(struct hostmngr_private *priv);
 int hostmngr_publish_object(struct hostmngr_private *p, const char *objname);
 int hostmngr_remove_object(struct hostmngr_private *p);

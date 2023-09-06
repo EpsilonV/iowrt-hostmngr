@@ -693,6 +693,7 @@ static void hostmngr_periodic_refresh(atimer_t *t)
 {
 	struct hostmngr_private *p = container_of(t, struct hostmngr_private, refreshtimer);
 
+	hostmngr_get_1905_aladdr(p);
 	hostmngr_get_1905_topology(p);
 	timer_set(t, 11000);
 }
@@ -726,6 +727,7 @@ int hostmngr_init_private(struct hostmngr_private *priv, void *useropts)
 	hostmngr_exclude_interfaces(priv, useropts);
 	hostmngr_init_interface_private(priv);
 	hostmngr_get_interface_network(priv);
+	hostmngr_get_1905_aladdr(priv);
 
 	neigh_queue_init(&priv->neigh_q);
 

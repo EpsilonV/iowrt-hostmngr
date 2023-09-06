@@ -897,6 +897,38 @@ int neigh_set_1905(void *nq, uint8_t *macaddr, uint8_t val)
 	return 0;
 }
 
+//TODO:
+int neigh_set_1905_linkaddr(void *nq, uint8_t *aladdr, uint8_t *linkaddr)
+{
+	struct neigh_queue *q = (struct neigh_queue *)nq;
+	struct neigh_entry *e = NULL;
+	enum neigh_type linktype = 0;
+	struct neigh_entry *le;
+	int ret = -1;
+	int idx;
+
+
+	le = neigh_lookup(nq, linkaddr);
+	if (le)
+		linktype = le->type;
+
+	for (idx = 0; idx < NEIGH_ENTRIES_MAX; idx++) {
+		if (hlist_empty(&q->table[idx]))
+			continue;
+
+		hlist_for_each_entry(e, &q->table[idx], hlist) {
+			if (!memcmp(e->aladdr, aladdr, 6) && e->is1905_link) {
+				dbg("%s: matched neigh 1905-aladdr; update linkaddr\n", __func__);
+				memcpy(e->linkaddr, linkaddr, 6);
+				e->type = linktype;
+				ret = 0;
+			}
+		}
+	}
+
+	return ret;
+}
+
 int neigh_set_1905_slave(void *nq, uint8_t *macaddr, uint8_t *aladdr, uint8_t val)
 {
 	struct neigh_entry *e = NULL;

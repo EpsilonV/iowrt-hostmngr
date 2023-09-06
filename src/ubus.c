@@ -332,8 +332,11 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 
 			dbg("%s: Nbr " MACFMT "\n", __func__, MAC2STR(nbr_macaddr));
 			dbg("%s: Nif " MACFMT "\n", __func__, MAC2STR(nbr_viaaddr));
-			iter++;
 
+			if (hwaddr_equal(nbr_macaddr, priv->ieee1905id))
+				neigh_set_1905_linkaddr(&priv->neigh_q, node_aladdr, nbr_viaaddr);
+
+			iter++;
 		}
 
 		if (num_neighbor_1905 != iter) {
@@ -406,6 +409,56 @@ int hostmngr_get_1905_topology(struct hostmngr_private *p)
 			  hostmngr_1905topology_cb, p, 2000);
 	if (ret) {
 		dbg("Failed 'ieee1905.topology dump' (ret = %s)\n",
+		    ubus_strerror(ret));
+	}
+
+	blob_buf_free(&bb);
+	return ret;
+}
+
+static void hostmngr_1905aladdr_cb(struct ubus_request *req, int type,
+			       struct blob_attr *msg)
+{
+	const struct blobmsg_policy attrs[1] = {
+		[0] = { .name = "ieee1905id", .type = BLOBMSG_TYPE_STRING },
+	};
+	struct hostmngr_private *priv;
+	struct blob_attr *tb[1];
+	uint8_t aladdr[6] = {0};
+	char alstr[18] = {0};
+
+	if (!msg || !req->priv)
+		return;
+
+	blobmsg_parse(attrs, 1, tb, blob_data(msg), blob_len(msg));
+	if (!tb[0])
+		return;
+
+	priv = req->priv;
+	strncpy(alstr, blobmsg_data(tb[0]), sizeof(alstr) - 1);
+	if (!hwaddr_aton(alstr, aladdr)) {
+		fprintf(stderr, "%s: %d: error\n", __func__, __LINE__);
+		return;
+	}
+	memcpy(priv->ieee1905id, aladdr, 6);
+}
+
+int hostmngr_get_1905_aladdr(struct hostmngr_private *p)
+{
+	const char *objname = "ieee1905";
+	struct blob_buf bb = {0};
+	uint32_t id;
+	int ret;
+
+	id = lookup_object(p->bus, objname);
+	if (id == OBJECT_INVALID)
+		return UBUS_STATUS_OK;
+
+	blob_buf_init(&bb, 0);
+	ret = ubus_invoke(p->bus, id, "id", bb.head,
+			  hostmngr_1905aladdr_cb, p, 2000);
+	if (ret) {
+		dbg("Failed 'ieee1905 id' (ret = %s)\n",
 		    ubus_strerror(ret));
 	}
 
@@ -616,6 +669,7 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 		hlist_for_each_entry(e, &q->table[i], hlist) {
 			struct ip_address_entry *ipv4, *ipv6;
 			char statestr[128] = {0};
+			char linkstr[18] = {0};
 			char ipstr[128] = {0};
 			char *ifname = NULL;
 			char alstr[18] = {0};
@@ -660,12 +714,13 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			if (e->is1905_link) {
 				blobmsg_add_u8(&bb, "is1905", true);
 				hwaddr_ntoa(e->aladdr, alstr);
+				hwaddr_ntoa(e->linkaddr, linkstr);
 				blobmsg_add_string(&bb, "ieee1905id", alstr);
+				blobmsg_add_string(&bb, "link_macaddr", linkstr);
 			} else {
 				blobmsg_add_u8(&bb, "is1905", false);
 			}
 
-			blobmsg_add_string(&bb, "link_macaddr", "");	//TODO
 			rtnl_neigh_state2str(e->state, statestr, sizeof(statestr));
 			blobmsg_add_string(&bb, "ndm_state", statestr);
 			blobmsg_add_u32(&bb, "num_tcp", e->num_tcp);
@@ -729,6 +784,7 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 
 		hlist_for_each_entry(he, &q->history[i], hlist) {
 			struct ip_address_entry *ipv4, *ipv6;
+			char linkstr[18] = {0};
 			char ipstr[128] = {0};
 			char alstr[18] = {0};
 			char tbuf[64] = {0};
@@ -769,11 +825,12 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			if (he->is1905_link) {
 				blobmsg_add_u8(&bb, "is1905", true);
 				hwaddr_ntoa(he->aladdr, alstr);
+				//hwaddr_ntoa(he->linkaddr, linkstr);
 				blobmsg_add_string(&bb, "ieee1905id", alstr);
+				blobmsg_add_string(&bb, "link_macaddr", linkstr);
 			} else {
 				blobmsg_add_u8(&bb, "is1905", false);
 			}
-			blobmsg_add_string(&bb, "link_macaddr", "");	//TODO
 			blobmsg_add_string(&bb, "ndm_state", "Unknown");
 			blobmsg_add_u32(&bb, "num_tcp", 0);
 			blobmsg_add_u32(&bb, "num_udp", 0);

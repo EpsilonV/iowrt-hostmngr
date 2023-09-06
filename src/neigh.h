@@ -67,7 +67,8 @@ struct neigh_entry {
 	uint8_t is1905;
 	uint8_t is1905_slave;		/* member interface of 1905 device */
 	uint8_t is1905_link;		/* 1905 interface forming link with nbr */
-	uint8_t aladdr[6];
+	uint8_t aladdr[6];		/* AL-address of neigh if 1905 device */
+	uint8_t linkaddr[6];		/* 1905 interface of neigh through which connected */
 	void *cookie;
 	char hostname[256];
 	struct ip_address ipv4;		/* from dhcp-lease table or neigh cache */
@@ -104,6 +105,7 @@ struct neigh_history_entry {
 	uint8_t is1905_slave;
 	uint8_t is1905_link;
 	uint8_t aladdr[6];
+	//uint8_t linkaddr[6];
 	uint8_t macaddr[6];
 	char hostname[256];
 	char ifname[16];
@@ -185,6 +187,7 @@ uint16_t neigh_get_brport(void *q, uint8_t *macaddr);
 int neigh_set_1905(void *q, uint8_t *macaddr, uint8_t val);
 int neigh_set_1905_slave(void *nq, uint8_t *macaddr, uint8_t *aladdr, uint8_t val);
 int neigh_set_1905_link(void *nq, uint8_t *macaddr, uint8_t *aladdr, uint8_t val);
+int neigh_set_1905_linkaddr(void *nq, uint8_t *aladdr, uint8_t *linkaddr);
 bool is_neigh_1905(void *q, uint8_t *macaddr);
 bool is_neigh_1905_slave(void *q, uint8_t *macaddr);
 
