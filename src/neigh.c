@@ -838,15 +838,22 @@ void neigh_probe_unreachable(void *nq, const char *ifname)
 
 		hlist_for_each_entry(e, &q->table[idx], hlist) {
 			if (e->unreachable) {
-				char cmd[256] = {0};
+				char mifname[16] = {0};
 				char ipbuf[46] = {0};
+				char cmd[256] = {0};
+				int mifindex = 0;
 
 				if (e->ipv4.addr.ip4.s_addr == INADDR_ANY)
 					continue;
 
 				inet_ntop(e->ipv4.family, &e->ipv4.addr, ipbuf, sizeof(ipbuf));
 				dbg("arping %s ...\n", ipbuf);
-				snprintf(cmd, 255, "arping -I %s -c 1 -w 1 -f %s &", "br-lan" /* ifname */, ipbuf);	//FIXME
+				mifindex = if_isbridge_interface(ifname);
+				if (mifindex > 0 && if_indextoname(mifindex, mifname))
+					snprintf(cmd, 255, "arping -I %s -c 1 -w 1 -f %s &", mifname, ipbuf);
+				else
+					snprintf(cmd, 255, "arping -I %s -c 1 -w 1 -f %s &", ifname, ipbuf);
+
 				runCmd(cmd); /* Flawfinder: ignore */
 			}
 		}
