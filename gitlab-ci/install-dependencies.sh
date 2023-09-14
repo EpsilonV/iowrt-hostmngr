@@ -54,6 +54,7 @@ rm -fr libnetfilter_conntrack*
 mkdir -p /usr/include/libnfnetlink
 mkdir -p /usr/include/libmnl
 mkdir -p /usr/include/libnetfilter_conntrack
+mkdir -p /usr/include/libbbfdm-api
 
 exec_cmd wget https://www.netfilter.org/projects/libnfnetlink/files/libnfnetlink-1.0.2.tar.bz2
 exec_cmd bzip2 -d libnfnetlink-1.0.2.tar.bz2
@@ -66,6 +67,9 @@ exec_cmd tar -xvf libmnl-1.0.5.tar
 exec_cmd wget https://www.netfilter.org/projects/libnetfilter_conntrack/files/libnetfilter_conntrack-1.0.9.tar.bz2
 exec_cmd bzip2 -d libnetfilter_conntrack-1.0.9.tar.bz2
 exec_cmd tar -xvf libnetfilter_conntrack-1.0.9.tar
+
+
+exec_cmd git clone https://dev.iopsys.eu/bbf/bbfdm.git
 
 cd libnfnetlink-1.0.2
 exec_cmd "./configure"
@@ -94,5 +98,8 @@ exec_cmd cp -a include/libnetfilter_conntrack/libnetfilter_conntrack.h /usr/incl
 exec_cmd cp -a include/libnetfilter_conntrack/linux_nfnetlink_conntrack.h /usr/include/libnetfilter_conntrack/
 exec_cmd cp -a include/libnetfilter_conntrack/linux_nf_conntrack_common.h /usr/include/libnetfilter_conntrack/
 exec_cmd cp -a src/.libs/libnetfilter_conntrack.so* /usr/lib/
+
+cd ../bbfdm
+exec_cmd cp -a libbbfdm-api/*.h /usr/include/libbbfdm-api/
 
 ldconfig

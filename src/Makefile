@@ -1,5 +1,6 @@
 CC ?= gcc
 EXECS = hostmngr
+LIBDM = libhostmngr.so
 HOSTMNGR_VERSION:=0.1
 CFLAGS += -I. -D_GNU_SOURCE
 CFLAGS += -I/usr/include/libnl3
@@ -40,13 +41,16 @@ endif
 
 .PHONY: all clean version.h
 
-all: version $(EXECS)
+all: version $(EXECS) $(LIBDM)
 
 %.o: %.c
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 hostmngr: $(OBJS)
 	$(CC) $(LDFLAGS) -L. -o $@ $^ $(LIBS)
+	
+$(LIBDM):
+	make -C bbf_plugin libhostmngr.so
 
 version.h:
 	@(\
