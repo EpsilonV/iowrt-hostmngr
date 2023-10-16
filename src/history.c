@@ -249,3 +249,74 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 
 	return 0;
 }
+
+int hosts_store_to_json_file(void *priv, const char *file)
+{
+	struct hostmngr_private *p = (struct hostmngr_private *)priv;
+	struct json_object *jo, *jarray;
+	struct host_macaddr_entry *h;
+
+	dbg("%s\n", __func__);
+	jarray = json_object_new_array_ext(p->num_hosts);
+	if (!jarray)
+		return -1;
+
+	jo = json_object_new_object();
+	json_object_object_add(jo, "hosts", jarray);
+
+	list_for_each_entry(h, &p->hostlist, list) {
+		char macstr[18] = {0};
+
+		hwaddr_ntoa(h->macaddr, macstr);
+		json_object_array_add(jarray, json_object_new_string(macstr));
+	}
+
+	json_object_to_file_ext(file, jo, JSON_C_TO_STRING_PRETTY);
+	return 0;
+}
+
+int hosts_load_from_json_file(void *priv, const char *file)
+{
+	struct json_object *jo, *jarray;
+	const char *key = "hosts";
+	int len, i;
+
+
+	dbg("%s\n", __func__);
+	jo = json_object_from_file(file);
+	if (!jo) {
+		dbg("Failed to load json from '%s'\n", file);
+		return -1;
+	}
+
+	if (!json_object_object_get_ex(jo, key, &jarray)) {
+		dbg("Invalid json file: '%s' not found in '%s'\n", key, file);
+		return -1;
+	}
+
+	len = json_object_array_length(jarray);
+	dbg("Num entries in '%s' = %d\n", file, len);
+
+	for (i = 0; i < len; i++) {
+		uint8_t macaddr[6] = {0};
+		struct json_object *je;
+		const char *jstr = NULL;
+
+		je = json_object_array_get_idx(jarray, i);
+		jstr = json_object_get_string(je);
+		if (jstr) {
+			char macstr[18] = {0};
+
+			memcpy(macstr, jstr, strlen(jstr));
+			if (!hwaddr_aton(macstr, macaddr)) {
+				dbg("Invalid macaddr at index %d in %s\n", i, file);
+				return -1;
+			}
+			dbg("macstr = '%s' (" MACFMT ")\n", macstr, MAC2STR(macaddr));
+		}
+
+		hostlist_add_entry(priv, macaddr);
+	}
+
+	return 0;
+}

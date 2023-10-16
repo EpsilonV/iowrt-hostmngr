@@ -10,6 +10,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <net/if.h>
 
 #include <libubox/list.h>
 #include <libubus.h>
@@ -91,8 +92,9 @@ static void neigh_history_entry_delete(struct neigh_history_entry *e)
 		idx = neigh_hash(e->macaddr);
 		hlist_del(&e->hlist, &priv->neigh_q.history[idx]);
 		priv->neigh_q.num_history--;
-
 		timer_del(&e->delete_timer);
+
+		hostlist_del_entry(priv, e->macaddr);
 		free(e);
 	}
 }
@@ -1162,6 +1164,8 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 		/* dbg("ENQ:   " MACFMT " state = 0x%04x  ifname = %s\n",
 			MAC2STR(macaddr), state, ifname); */
 
+		hostlist_add_entry(priv, macaddr);
+
 		/* reduce timeout of non-reachable entry for quick probing */
 		if (state != NEIGH_STATE_REACHABLE) {
 			dbg("Adjust timeout of " MACFMT " to 2s\n", MAC2STR(macaddr));
@@ -1318,6 +1322,64 @@ int neigh_dequeue(void *nq, uint8_t *macaddr, void **cookie)
 		hostmngr_host_event(priv, HOST_EVENT_DISCONNECT, e);
 
 	neigh_delete(e);
+
+	return 0;
+}
+
+int hostlist_add_entry(struct hostmngr_private *priv, uint8_t *macaddr)
+{
+	struct host_macaddr_entry *h;
+
+	if (!priv || !macaddr || hwaddr_is_zero(macaddr))
+		return -1;
+
+	list_for_each_entry(h, &priv->hostlist, list) {
+		if (hwaddr_equal(h->macaddr, macaddr))
+			return 0;
+	}
+
+	h = calloc(1, sizeof(*h));
+	if (!h)
+		return -1;
+
+	memcpy(h->macaddr, macaddr, 6);
+	list_add_tail(&h->list, &priv->hostlist);
+	priv->num_hosts++;
+
+	return 0;
+}
+
+int hostlist_del_entry(struct hostmngr_private *priv, uint8_t *macaddr)
+{
+	struct host_macaddr_entry *h, *tmp;
+
+	if (!priv || !macaddr || hwaddr_is_zero(macaddr))
+		return -1;
+
+	list_for_each_entry_safe(h, tmp, &priv->hostlist, list) {
+		if (hwaddr_equal(h->macaddr, macaddr)) {
+			list_del(&h->list);
+			priv->num_hosts--;
+			free(h);
+			return 0;
+		}
+	}
+
+	return -1;
+}
+
+int hostlist_flush(struct hostmngr_private *priv)
+{
+	struct host_macaddr_entry *h, *tmp;
+
+	if (!priv)
+		return -1;
+
+	list_for_each_entry_safe(h, tmp, &priv->hostlist, list) {
+		list_del(&h->list);
+		priv->num_hosts--;
+		free(h);
+	}
 
 	return 0;
 }

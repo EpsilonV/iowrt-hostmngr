@@ -718,6 +718,7 @@ int hostmngr_init_private(struct hostmngr_private *priv, void *useropts)
 		dbg("%s: Failed to get %s object\n", __func__, IEEE1905_OBJECT);
 	}
 #endif
+	INIT_LIST_HEAD(&priv->hostlist);
 	INIT_LIST_HEAD(&priv->iflist);
 	ret = hostmngr_enumerate_interfaces(priv);
 	if (!ret)
@@ -731,8 +732,10 @@ int hostmngr_init_private(struct hostmngr_private *priv, void *useropts)
 
 	neigh_queue_init(&priv->neigh_q);
 
-	if (priv->cfg.history && priv->cfg.history_persist)
+	if (priv->cfg.history && priv->cfg.history_persist) {
 		neigh_history_load_from_json_file(priv, priv->cfg.history_file);
+		hosts_load_from_json_file(priv, priv->cfg.hosts_file);
+	}
 
 	hostmngr_get_interface_neighbors(priv);
 	hostmngr_get_neighbors_hostname(priv);
@@ -749,10 +752,13 @@ void hostmngr_exit_private(struct hostmngr_private *priv)
 
 	neigh_queue_free(&priv->neigh_q);
 
-	if (priv->cfg.history)
+	if (priv->cfg.history) {
 		neigh_history_store_to_json_file(priv, priv->cfg.history_file);
+		hosts_store_to_json_file(priv, priv->cfg.hosts_file);
+	}
 
 	neigh_history_free(&priv->neigh_q);
+	hostlist_flush(priv);
 
 	return;
 }

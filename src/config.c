@@ -100,6 +100,9 @@ static int hostmngr_config_get_base(struct hostmngr_config *cfg, struct uci_sect
 	if (!cfg->history_persist) {
 		memset(cfg->history_file, 0, sizeof(cfg->history_file));
 		strcpy(cfg->history_file, DEFAULT_HISTORY_TMPFS_FILE);
+
+		memset(cfg->hosts_file, 0, sizeof(cfg->hosts_file));
+		strcpy(cfg->hosts_file, DEFAULT_HOSTS_TMPFS_FILE);
 	}
 
 	if (tb[HOSTMNGR_HISTORY_MAX_NUM]) {
@@ -226,6 +229,7 @@ int hostmngr_config_defaults(struct hostmngr_config *cfg)
 	cfg->history_persist = true;
 	cfg->stats = true;
 	strcpy(cfg->history_file, DEFAULT_HISTORY_FILE);
+	strcpy(cfg->hosts_file, DEFAULT_HOSTS_FILE);
 	cfg->history_ageout = DEFAULT_HISTORY_AGEOUT;
 	cfg->history_maxnum = DEFAULT_HISTORY_MAX_NUM;
 	cfg->history_maxsize = DEFAULT_HISTORY_MAX_SIZE;

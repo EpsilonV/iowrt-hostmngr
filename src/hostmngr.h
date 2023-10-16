@@ -157,6 +157,8 @@ struct node_interface {
 
 #define DEFAULT_HISTORY_FILE            "/etc/hosts_history.json"
 #define DEFAULT_HISTORY_TMPFS_FILE      "/tmp/hosts_history.json"
+#define DEFAULT_HOSTS_FILE              "/etc/hostlist.json"
+#define DEFAULT_HOSTS_TMPFS_FILE        "/tmp/hostlist.json"
 #define DEFAULT_HISTORY_AGEOUT          604800		/* 7 days in seconds */
 #define DEFAULT_HISTORY_MAX_NUM         512
 #define DEFAULT_HISTORY_MAX_SIZE        0x100000	/* 1Mb */
@@ -178,6 +180,7 @@ struct hostmngr_config {
 	char *ifnamelist;
 #define FILE_PATH_MAX	512
 	char history_file[FILE_PATH_MAX];
+	char hosts_file[FILE_PATH_MAX];
 	uint32_t history_ageout;	/* ageout history entry in seconds */
 	uint32_t history_maxnum;	/* max number of history entries */
 	uint32_t history_maxsize;	/* max size of history entries (k/m) */
@@ -265,6 +268,11 @@ struct hostmngr_datamodel {
 
 #define OBJECT_INVALID	((uint32_t)-1)
 
+struct host_macaddr_entry {
+	uint8_t macaddr[6];
+	struct list_head list;
+};
+
 struct hostmngr_private {
 	struct hostmngr_config cfg;
 	atimer_t hbtimer;
@@ -287,6 +295,9 @@ struct hostmngr_private {
 	struct ubus_event_handler evh;
 
 	struct arp_sock arpsk;
+
+	uint32_t num_hosts;
+	struct list_head hostlist;
 };
 
 
@@ -346,5 +357,12 @@ int neigh_history_enqueue(void *priv, struct neigh_entry *e, uint32_t timeout);
 
 int neigh_history_load_from_json_file(void *priv, const char *file);
 int neigh_history_store_to_json_file(void *priv, const char *file);
+
+int hostlist_add_entry(struct hostmngr_private *priv, uint8_t *macaddr);
+int hostlist_del_entry(struct hostmngr_private *priv, uint8_t *macaddr);
+int hostlist_flush(struct hostmngr_private *priv);
+
+int hosts_load_from_json_file(void *priv, const char *file);
+int hosts_store_to_json_file(void *priv, const char *file);
 
 #endif /* HOSTMNGR_H */

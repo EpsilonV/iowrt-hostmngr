@@ -651,22 +651,21 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 {
 	struct hostmngr_private *p = container_of(obj, struct hostmngr_private, obj);
 	struct neigh_queue *q = &p->neigh_q;
+	struct host_macaddr_entry *h;
 	struct blob_buf bb;
 	void *a, *aa, *aaa;
-	int i;
 
 	memset(&bb, 0, sizeof(bb));
 	blob_buf_init(&bb, 0);
 
 	a = blobmsg_open_array(&bb, "hosts");
-	for (i = 0; i < NEIGH_ENTRIES_MAX; i++) {
+	list_for_each_entry(h, &p->hostlist, list) {
+		struct neigh_history_entry *he = NULL;
 		struct neigh_entry *e = NULL;
 		char macstr[18] = {0};
 
-		if (hlist_empty(&q->table[i]))
-			continue;
-
-		hlist_for_each_entry(e, &q->table[i], hlist) {
+		e = neigh_lookup(q, h->macaddr);
+		if (e) {
 			struct ip_address_entry *ipv4, *ipv6;
 			char statestr[128] = {0};
 			char linkstr[18] = {0};
@@ -771,104 +770,96 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			blobmsg_close_table(&bb, wt);
 
 			blobmsg_close_table(&bb, aa);
-		}
-	}
-
-	/* also show history entries that are not live now */
-	for (i = 0; i < NEIGH_ENTRIES_MAX; i++) {
-		struct neigh_history_entry *he = NULL;
-		char macstr[18] = {0};
-
-		if (hlist_empty(&q->history[i]))
-			continue;
-
-		hlist_for_each_entry(he, &q->history[i], hlist) {
-			struct ip_address_entry *ipv4, *ipv6;
-			char linkstr[18] = {0};
-			char ipstr[128] = {0};
-			char alstr[18] = {0};
-			char tbuf[64] = {0};
-			char *net = NULL;
-			struct tm *t;
-			void *wt;
+		} else {
+			he = neigh_history_lookup(q, h->macaddr);
+			if (he) {
+				struct ip_address_entry *ipv4, *ipv6;
+				char linkstr[18] = {0};
+				char ipstr[128] = {0};
+				char alstr[18] = {0};
+				char tbuf[64] = {0};
+				char *net = NULL;
+				struct tm *t;
+				void *wt;
 
 
-			if (he->alive) {
-				dbg("%s: skipping alive history entry " MACFMT"\n",
-				    __func__, MAC2STR(he->macaddr));
-				continue;
-			}
-
-			if (he->is1905 || (he->is1905_slave && !he->is1905_link)) {
-				dbg("%s: skipping history entry " MACFMT"\n",
-				    __func__, MAC2STR(he->macaddr));
-				continue;
-			}
-
-			aa = blobmsg_open_table(&bb, "");
-			hwaddr_ntoa(he->macaddr, macstr);
-			blobmsg_add_string(&bb, "macaddr", macstr);
-			blobmsg_add_string(&bb, "hostname", he->hostname);
-			blobmsg_add_u8(&bb, "active", false);
-
-
-			t = gmtime(&he->lastchange);
-			strftime(tbuf, sizeof(tbuf), "%Y-%m-%dT%H:%M:%SZ", t);
-			blobmsg_add_string(&bb, "active_last_change", tbuf);
-
-			inet_ntop(he->ip.family, &he->ip.addr, ipstr, sizeof(ipstr));
-			blobmsg_add_string(&bb, "ipaddr", ipstr);
-
-			blobmsg_add_string(&bb, "address_source", he->ipv4_type_dhcp ? "DHCP": "Static");
-			blobmsg_add_u32(&bb, "lease_time_remaining", 0);
-			blobmsg_add_string(&bb, "interface_type", interface_type2str(he->type));
-			if (he->is1905_link) {
-				blobmsg_add_u8(&bb, "is1905", true);
-				hwaddr_ntoa(he->aladdr, alstr);
-				//hwaddr_ntoa(he->linkaddr, linkstr);
-				blobmsg_add_string(&bb, "ieee1905id", alstr);
-				blobmsg_add_string(&bb, "link_macaddr", linkstr);
-			} else {
-				blobmsg_add_u8(&bb, "is1905", false);
-			}
-			blobmsg_add_string(&bb, "ndm_state", "Unknown");
-			blobmsg_add_u32(&bb, "num_tcp", 0);
-			blobmsg_add_u32(&bb, "num_udp", 0);
-			blobmsg_add_u64(&bb, "active_connections", 0);
-			blobmsg_add_string(&bb, "device", he->ifname);
-			net = hostmngr_ifname_to_network(p, he->ifname);
-			blobmsg_add_string(&bb, "network", net ? net : "");
-
-			aaa = blobmsg_open_array(&bb, "ipv4addr");
-			list_for_each_entry(ipv4, &he->iplist, list) {
-				char ipbuf[256] = {0};
-
-				if (ipv4->ip.family == AF_INET) {
-					inet_ntop(ipv4->ip.family, &ipv4->ip.addr, ipbuf, sizeof(ipbuf));
-					blobmsg_add_string(&bb, "ip", ipbuf);
+				if (he->alive) {
+					dbg("%s: skipping alive history entry " MACFMT"\n",
+					    __func__, MAC2STR(he->macaddr));
+					continue;
 				}
-			}
-			blobmsg_close_array(&bb, aaa);
 
-			aaa = blobmsg_open_array(&bb, "ipv6addr");
-			list_for_each_entry(ipv6, &he->iplist, list) {
-				char ipbuf[256] = {0};
-
-				if (ipv6->ip.family == AF_INET6) {
-					inet_ntop(ipv6->ip.family, &ipv6->ip.addr, ipbuf, sizeof(ipbuf));
-					blobmsg_add_string(&bb, "ip", ipbuf);
+				if (he->is1905 || (he->is1905_slave && !he->is1905_link)) {
+					dbg("%s: skipping history entry " MACFMT"\n",
+					    __func__, MAC2STR(he->macaddr));
+					continue;
 				}
+
+				aa = blobmsg_open_table(&bb, "");
+				hwaddr_ntoa(he->macaddr, macstr);
+				blobmsg_add_string(&bb, "macaddr", macstr);
+				blobmsg_add_string(&bb, "hostname", he->hostname);
+				blobmsg_add_u8(&bb, "active", false);
+
+
+				t = gmtime(&he->lastchange);
+				strftime(tbuf, sizeof(tbuf), "%Y-%m-%dT%H:%M:%SZ", t);
+				blobmsg_add_string(&bb, "active_last_change", tbuf);
+
+				inet_ntop(he->ip.family, &he->ip.addr, ipstr, sizeof(ipstr));
+				blobmsg_add_string(&bb, "ipaddr", ipstr);
+
+				blobmsg_add_string(&bb, "address_source", he->ipv4_type_dhcp ? "DHCP": "Static");
+				blobmsg_add_u32(&bb, "lease_time_remaining", 0);
+				blobmsg_add_string(&bb, "interface_type", interface_type2str(he->type));
+				if (he->is1905_link) {
+					blobmsg_add_u8(&bb, "is1905", true);
+					hwaddr_ntoa(he->aladdr, alstr);
+					//hwaddr_ntoa(he->linkaddr, linkstr);
+					blobmsg_add_string(&bb, "ieee1905id", alstr);
+					blobmsg_add_string(&bb, "link_macaddr", linkstr);
+				} else {
+					blobmsg_add_u8(&bb, "is1905", false);
+				}
+				blobmsg_add_string(&bb, "ndm_state", "Unknown");
+				blobmsg_add_u32(&bb, "num_tcp", 0);
+				blobmsg_add_u32(&bb, "num_udp", 0);
+				blobmsg_add_u64(&bb, "active_connections", 0);
+				blobmsg_add_string(&bb, "device", he->ifname);
+				net = hostmngr_ifname_to_network(p, he->ifname);
+				blobmsg_add_string(&bb, "network", net ? net : "");
+
+				aaa = blobmsg_open_array(&bb, "ipv4addr");
+				list_for_each_entry(ipv4, &he->iplist, list) {
+					char ipbuf[256] = {0};
+
+					if (ipv4->ip.family == AF_INET) {
+						inet_ntop(ipv4->ip.family, &ipv4->ip.addr, ipbuf, sizeof(ipbuf));
+						blobmsg_add_string(&bb, "ip", ipbuf);
+					}
+				}
+				blobmsg_close_array(&bb, aaa);
+
+				aaa = blobmsg_open_array(&bb, "ipv6addr");
+				list_for_each_entry(ipv6, &he->iplist, list) {
+					char ipbuf[256] = {0};
+
+					if (ipv6->ip.family == AF_INET6) {
+						inet_ntop(ipv6->ip.family, &ipv6->ip.addr, ipbuf, sizeof(ipbuf));
+						blobmsg_add_string(&bb, "ip", ipbuf);
+					}
+				}
+				blobmsg_close_array(&bb, aaa);
+
+				wt = blobmsg_open_table(&bb, "stats");
+				blobmsg_add_u64(&bb, "tx_packets", he->ws.ul_packets);
+				blobmsg_add_u64(&bb, "tx_bytes", he->ws.ul_bytes);
+				blobmsg_add_u64(&bb, "rx_packets", he->ws.dl_packets);
+				blobmsg_add_u64(&bb, "rx_bytes", he->ws.dl_bytes);
+				blobmsg_close_table(&bb, wt);
+
+				blobmsg_close_table(&bb, aa);
 			}
-			blobmsg_close_array(&bb, aaa);
-
-			wt = blobmsg_open_table(&bb, "stats");
-			blobmsg_add_u64(&bb, "tx_packets", he->ws.ul_packets);
-			blobmsg_add_u64(&bb, "tx_bytes", he->ws.ul_bytes);
-			blobmsg_add_u64(&bb, "rx_packets", he->ws.dl_packets);
-			blobmsg_add_u64(&bb, "rx_bytes", he->ws.dl_bytes);
-			blobmsg_close_table(&bb, wt);
-
-			blobmsg_close_table(&bb, aa);
 		}
 	}
 	blobmsg_close_array(&bb, a);
