@@ -21,6 +21,90 @@ DM_MAP_OBJ tDynamicObj[] = {
 {0}
 };
 
+static int host_get_last_instance(void)
+{
+	struct uci_section *s = is_dmmap_section_exist("dmmap_hosts", "global");
+	int last_inst = 0;
+
+	if (s == NULL) {
+		dmuci_add_section_bbfdm("dmmap_hosts", "global", &s);
+	} else {
+		char *last_instance = NULL;
+
+		dmuci_get_option_value_string_bbfdm("dmmap_hosts", "@global[0]", "last_instance", &last_instance);
+		last_inst = DM_STRTOUL(last_instance);
+	}
+
+	return last_inst;
+}
+
+static void synchronize_hosts_array_with_dmmap(json_object *res)
+{
+	struct uci_section *s = NULL, *stmp = NULL;
+	char *mac = NULL, *host_mac = NULL;
+	bool host_read_idx = false;
+	int host_idx = 0;
+
+	size_t nbre_hosts = (res) ? json_object_array_length(res) : 0;
+
+	uci_path_foreach_sections_safe(bbfdm, "dmmap_hosts", "host", stmp, s) {
+
+		dmuci_get_value_by_section_string(s, "mac", &mac);
+
+		if (host_idx < nbre_hosts) {
+			if (!host_read_idx) {
+				json_object *host_obj = json_object_array_get_idx(res, host_idx);
+				host_mac = dmjson_get_value(host_obj, 1, "macaddr");
+				host_read_idx = true;
+			}
+
+			if (DM_STRCMP(mac, host_mac) == 0) {
+				host_read_idx = false;
+				host_idx++;
+				continue;
+			}
+		}
+
+		// Remove host from dmmap
+		dmuci_delete_by_section(s, NULL, NULL);
+	}
+}
+
+static char *host_get_instance(char *mac, int idx, int *last_instance)
+{
+	struct uci_section *s = NULL;
+	char *inst = NULL;
+	int i = 0;
+
+	uci_path_foreach_sections(bbfdm, "dmmap_hosts", "host", s) {
+		char *curr_mac = NULL;
+
+		if (i > idx)
+			goto create_host;
+
+		i++;
+
+		dmuci_get_value_by_section_string(s, "mac", &curr_mac);
+		if (DM_STRCMP(curr_mac, mac) == 0) {
+			dmuci_get_value_by_section_string(s, "instance", &inst);
+			return inst;
+		}
+	}
+
+create_host:
+	{
+		dmasprintf(&inst, "%lu", ++(*last_instance));
+
+		dmuci_add_section_bbfdm("dmmap_hosts", "host", &s);
+		dmuci_set_value_by_section(s, "mac", mac);
+		dmuci_set_value_by_section(s, "instance", inst);
+
+		dmuci_set_value_bbfdm("dmmap_hosts", "@global[0]", "last_instance", inst);
+	}
+
+	return inst;
+}
+
 /*************************************************************
 * ENTRY METHOD
 **************************************************************/
@@ -28,12 +112,21 @@ DM_MAP_OBJ tDynamicObj[] = {
 static int browseHostsHostInst(struct dmctx *dmctx, DMNODE *parent_node, void *prev_data, char *prev_instance)
 {
 	json_object *res = NULL, *host_obj = NULL, *arrobj = NULL;
+	int idx = 0, last_inst = 0;
 	char *inst = NULL;
-	int id = 0, i = 0;
+
+	last_inst = host_get_last_instance();
 
 	dmubus_call("hosts", "show", UBUS_ARGS{0}, 0, &res);
-	dmjson_foreach_obj_in_array(res, arrobj, host_obj, i, 1, "hosts") {
-		inst = handle_instance_without_section(dmctx, parent_node, ++id);
+
+	synchronize_hosts_array_with_dmmap(res);
+
+	dmjson_foreach_obj_in_array(res, arrobj, host_obj, idx, 1, "hosts") {
+
+		char *mac = dmjson_get_value(host_obj, 1, "macaddr");
+
+		inst = host_get_instance(mac, idx, &last_inst);
+
 		if (DM_LINK_INST_OBJ(dmctx, parent_node, (void *)host_obj, inst) == DM_STOP)
 			break;
 	}
