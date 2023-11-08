@@ -1209,6 +1209,8 @@ static void hostmngr_wifi_sta_event_handler(struct hostmngr_private *p,
 
 				if (!ipaddr_is_zero(&new->ipv4))
 					hostmngr_host_event(p, HOST_EVENT_CONNECT, new);
+				else
+					new->event_pending = 1;
 			}
 		} else if (del) {
 			dbg("%s: neigh_dequeue " MACFMT " (priv = %p) >>>\n",

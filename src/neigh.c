@@ -1109,6 +1109,7 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 			if (ip->family == AF_INET) {
 				if (!ipaddr_equal(&e->ipv4, ip)) {
 					memcpy(&e->ipv4, ip, sizeof(*ip));
+					e->event_pending = 0;
 					hostmngr_host_event(priv, HOST_EVENT_CONNECT, e);
 				}
 			}

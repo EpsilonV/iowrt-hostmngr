@@ -86,6 +86,7 @@ struct neigh_entry {
 	uint32_t ageing_time;           /* in msecs */
 	struct timeval ageing_tmo;
 	int probe_cnt;
+	int event_pending;
 
 	uint32_t num_tcp;
 	uint32_t num_udp;

@@ -201,6 +201,11 @@ static int hostmngr_handle_neigh_tbl_change(struct hostmngr_private *priv, bool 
 		if (!e) {
 			dbg("Skip enqueue WiFi neigh through neigh table change\n");
 			return 0;
+		} else {
+			if (e->event_pending && !ipaddr_is_zero(&e->ipv4)) {
+				e->event_pending = 0;
+				hostmngr_host_event(priv, HOST_EVENT_CONNECT, e);
+			}
 		}
 	}
 
