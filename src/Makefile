@@ -48,7 +48,7 @@ all: version $(EXECS) $(LIBDM)
 
 hostmngr: $(OBJS)
 	$(CC) $(LDFLAGS) -L. -o $@ $^ $(LIBS)
-	
+
 $(LIBDM):
 	make -C bbf_plugin libhostmngr.so
 
