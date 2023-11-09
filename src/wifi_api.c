@@ -65,6 +65,9 @@ int is_wifi_interface(const char *ifname)
 	char rpath[PATH_MAX] = {0};
 	struct stat s;
 
+	if (!ifname)
+		return 0;
+
 	memset(&s, 0, sizeof(struct stat));
 	snprintf(path, 512, "/sys/class/net/%s/phy80211", ifname);
 	if (!realpath(path, rpath))
@@ -89,6 +92,9 @@ int is_ap_interface(const char *ifname)
 {
 	enum wifi_mode mode;
 	int ret;
+
+	if (!ifname)
+		return 0;
 
 	ret = wifi_get_mode(ifname, &mode);
 	if (!ret) {

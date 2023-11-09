@@ -29,6 +29,7 @@
 
 #include <easy/easy.h>
 
+#include "wifi_api.h"
 #include "util.h"
 #include "debug.h"
 #include "timer.h"
@@ -736,6 +737,14 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 				blobmsg_add_string(&bb, "device", e->ifname);
 				ifname = e->ifname;
 			}
+
+			if (is_wifi_interface(ifname) == 1) {
+				char pifname[16] = {0};
+
+				interface_get_4addr_parent(ifname, pifname);
+				blobmsg_add_string(&bb, "parent_device", pifname);
+			}
+
 			net = hostmngr_ifname_to_network(p, ifname);
 			blobmsg_add_string(&bb, "network", net ? net : "");
 
