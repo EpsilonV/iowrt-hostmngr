@@ -410,7 +410,9 @@ static int get_HostsHost_Layer1Interface(char *refparam, struct dmctx *ctx, void
 
 	buf[0] = 0;
 
-	char *linker = dmjson_get_value((json_object *)data, 1, "device");
+	bool is1905 = dmuci_string_to_boolean(dmjson_get_value((json_object *)data, 1, "is1905"));
+
+	char *linker = dmjson_get_value((json_object *)data, 1, is1905 ? "parent_device" : "device");
 	char *type = dmjson_get_value((json_object *)data, 1, "interface_type");
 
 	if (DM_LSTRCMP(type, "Wi-Fi") == 0) {
