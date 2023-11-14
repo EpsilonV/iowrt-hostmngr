@@ -380,7 +380,9 @@ static int get_HostsHost_AssociatedDevice(char *refparam, struct dmctx *ctx, voi
 
 		buf[0] = 0;
 
-		char *linker = dmjson_get_value((json_object *)data, 1, "link_macaddr");
+		bool is1905 = dmuci_string_to_boolean(dmjson_get_value((json_object *)data, 1, "is1905"));
+
+		char *linker = dmjson_get_value((json_object *)data, 1, is1905 ? "link_macaddr" : "macaddr");
 
 		bbf_get_reference_param("Device.WiFi.AccessPoint.*.AssociatedDevice.", "MACAddress", linker, value);
 		if (DM_STRLEN(*value))
