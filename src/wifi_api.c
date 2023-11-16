@@ -68,6 +68,12 @@ int is_wifi_interface(const char *ifname)
 	if (!ifname)
 		return 0;
 
+	/* WDS interface also has WiFi mediatype */
+	if (interface_get_4addr_parent(ifname, parent) == 0 &&
+	    strlen(parent)) {
+		return 1;
+	}
+
 	memset(&s, 0, sizeof(struct stat));
 	snprintf(path, 512, "/sys/class/net/%s/phy80211", ifname);
 	if (!realpath(path, rpath))
@@ -77,12 +83,6 @@ int is_wifi_interface(const char *ifname)
 		if (S_ISDIR(s.st_mode)) {
 			return 1;
 		}
-	}
-
-	/* WDS interface also has WiFi mediatype */
-	if (interface_get_4addr_parent(ifname, parent) == 0 &&
-	    strlen(parent)) {
-		return 1;
 	}
 
 	return 0;

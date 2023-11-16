@@ -172,7 +172,7 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 		int rem2, rem3, rem4, rem5;
 		int num_ipv4;
 		//int num_ipv6;
-		//struct node *n;
+		struct neigh_entry *n;
 		int iter = 0;
 
 		blobmsg_parse(node_attrs, ARRAY_SIZE(node_attrs), tbn,
@@ -205,18 +205,7 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 		neigh_set_1905(&priv->neigh_q, node_aladdr, 1);
 		neigh_history_entry_set_1905(&priv->neigh_q, node_aladdr, 1);
 
-		/*
 		dbg("%s: Node " MACFMT "\n", __func__, MAC2STR(node_aladdr));
-
-		n = lookup_node(priv, &priv->net.devlist, node_aladdr);
-		if (!n) {
-			ret = add_node(priv, &priv->net.devlist, node_aladdr, true);
-			if (ret) {
-				dbg("Failed to add node " MACFMT "\n", MAC2STR(node_aladdr));
-				return;
-			}
-		}
-		*/
 
 		num_interface = blobmsg_check_array(tbn[ATTR_IFLIST], BLOBMSG_TYPE_TABLE);
 		num_neighbor_1905 = blobmsg_check_array(tbn[ATTR_NBRLIST], BLOBMSG_TYPE_TABLE);
@@ -334,7 +323,7 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 			dbg("%s: Nbr " MACFMT "\n", __func__, MAC2STR(nbr_macaddr));
 			dbg("%s: Nif " MACFMT "\n", __func__, MAC2STR(nbr_viaaddr));
 
-			if (hwaddr_equal(nbr_macaddr, priv->ieee1905id))
+			if (!memcmp(nbr_macaddr, priv->ieee1905id, 6))
 				neigh_set_1905_linkaddr(&priv->neigh_q, node_aladdr, nbr_viaaddr);
 
 			iter++;
