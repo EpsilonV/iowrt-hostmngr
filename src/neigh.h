@@ -74,6 +74,7 @@ struct neigh_entry {
 	struct ip_address ipv4;		/* from dhcp-lease table or neigh cache */
 	int ipv4_type_dhcp;		/* set 1 when dhcp assigned ipv4 address */
 	unsigned long leasetime;	/* lease time() end if dhcp addresses */
+	struct list_head iflist;	/* list of struct node_interface */
 	struct list_head iplist;	/* list of struct ip_address_entry */
 	struct hlist_node hlist;
 	int probing;			/* when probing entry through arping etc. */
@@ -196,6 +197,7 @@ int neigh_is_wifi_type(void *priv, uint8_t *macaddr);
 
 struct neigh_entry *neigh_lookup(void *q, uint8_t *macaddr);
 struct neigh_entry *neigh_lookup_by_ipaddr(void *priv, struct ip_address *ip);
+struct neigh_entry *neigh_lookup_by_aladdr(void *priv, uint8_t *aladdr);
 struct neigh_ip_entry *neigh_ip_entry_lookup(void *priv, struct ip_address *ip);
 struct neigh_ip_entry *neigh_ip_entry_lookup2(void *priv, struct ip_address *ip);
 
@@ -211,5 +213,8 @@ int neigh_update_ip_entry_stats(void *priv, struct ip_address *ip,
 int neigh_flush_ip_entry_stats(void *priv, struct ip_address *ip);
 
 void neigh_unlink_flowtable(void *priv, struct ip_address *ip4);
+
+struct node_interface *neigh_macaddr_to_interface(struct neigh_entry *e,
+						   uint8_t *macaddr);
 
 #endif /* NEIGH_H */

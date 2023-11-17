@@ -213,3 +213,40 @@ bool ipaddr_is_zero(struct ip_address *a)
 
 	return (a->family == AF_INET && a->addr.ip4.s_addr == INADDR_ANY);
 }
+
+enum if_mediatype ieee80211_str_to_mediatype(char *m)
+{
+        if (!strcmp(m, "IEEE_802_3U_FAST_ETHERNET")) {
+		return IF_MEDIA_ETH;
+	} else if (!strcmp(m, "IEEE_802_3AB_GIGABIT_ETHERNET")) {
+		return IF_MEDIA_ETH;
+	} else if (!strcmp(m, "IEEE_802_11B_2_4_GHZ")) {
+		return IF_MEDIA_WIFI;
+	} else if (!strcmp(m, "IEEE_802_11G_2_4_GHZ")) {
+		return IF_MEDIA_WIFI;
+	} else if (!strcmp(m, "IEEE_802_11A_5_GHZ")) {
+		return IF_MEDIA_WIFI;
+	} else if (!strcmp(m, "IEEE_802_11N_2_4_GHZ")) {
+		return IF_MEDIA_WIFI;
+	} else if (!strcmp(m, "IEEE_802_11N_5_GHZ")) {
+		return IF_MEDIA_WIFI;
+	} else if (!strcmp(m, "IEEE_802_11AC_5_GHZ")) {
+		return IF_MEDIA_WIFI;
+	} else if (!strcmp(m, "IEEE_802_11AD_60_GHZ")) {
+		return IF_MEDIA_WIFI;
+	} else if (!strcmp(m, "IEEE_802_11AF")) {
+		return IF_MEDIA_WIFI;
+	} else if (!strcmp(m, "IEEE_802_11AX")) {
+		return IF_MEDIA_WIFI;
+	} else if (!strcmp(m, "IEEE_802_11BE")) {
+		return IF_MEDIA_WIFI;
+	} else if (!strcmp(m, "IEEE_1901_WAVELET")) {
+		return IF_MEDIA_WIFI;
+	} else if (!strcmp(m, "IEEE_1901_FFT")) {
+		return IF_MEDIA_WIFI;
+	} else if (!strcmp(m, "IEEE_MOCA_V1_1")) {
+		return IF_MEDIA_MOCA;
+	}
+
+	return IF_MEDIA_UNKNOWN;
+}

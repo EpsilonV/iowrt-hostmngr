@@ -218,10 +218,13 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 		blobmsg_for_each_attr(if_attr, tbn[ATTR_IFLIST], rem4) {
 			const struct blobmsg_policy if_attrs[] = {
 				[0] = { .name = "macaddress", .type = BLOBMSG_TYPE_STRING },
+				[1] = { .name = "media", .type = BLOBMSG_TYPE_STRING },
 			};
 			struct blob_attr *tbif[ARRAY_SIZE(if_attrs)];
 			uint8_t if_macaddr[6] = {0};
 			char if_macstr[18] = {0};
+			char mediastr[64] = {0};
+			struct node_interface *new;
 
 			blobmsg_parse(if_attrs, ARRAY_SIZE(if_attrs), tbif,
 				      blobmsg_data(if_attr), blobmsg_data_len(if_attr));
@@ -232,10 +235,25 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 			if (blobmsg_type(tbif[0]) != BLOBMSG_TYPE_STRING)
 				continue;
 
+			if (blobmsg_type(tbif[1]) != BLOBMSG_TYPE_STRING)
+				continue;
+
 			strncpy(if_macstr, blobmsg_data(tbif[0]), sizeof(if_macstr) - 1);
 			if (!hwaddr_aton(if_macstr, if_macaddr)) {
 				fprintf(stderr, "%s: %d: --- error ---\n", __func__, __LINE__);
 				return;
+			}
+
+			strncpy(mediastr, blobmsg_data(tbif[1]), sizeof(mediastr) - 1);
+
+			n = neigh_lookup_by_aladdr(priv, node_aladdr);
+			if (n) {
+				new = calloc(1, sizeof(*new));
+				if (new) {
+					new->mediatype = ieee80211_str_to_mediatype(mediastr);
+					memcpy(new->macaddr, if_macaddr, 6);
+					list_add(&new->list, &n->iflist);
+				}
 			}
 
 			neigh_set_1905_slave(&priv->neigh_q, if_macaddr, node_aladdr, 1);
@@ -668,6 +686,7 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			uint16_t brport;
 			struct tm *t;
 			void *wt;
+			struct node_interface *ni;
 
 			//if (e->unreachable)
 			//	continue;
@@ -699,7 +718,14 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			}
 			blobmsg_add_string(&bb, "address_source", e->ipv4_type_dhcp ? "DHCP": "Static");
 			blobmsg_add_u32(&bb, "lease_time_remaining", leasetime_rem);
-			blobmsg_add_string(&bb, "interface_type", interface_type2str(e->type));
+
+
+			ni = neigh_macaddr_to_interface(e, e->linkaddr);
+			if (ni)
+				blobmsg_add_string(&bb, "interface_type", (ni->mediatype == IF_MEDIA_WIFI ? "Wi-Fi" : "Ethernet"));
+			else
+				blobmsg_add_string(&bb, "interface_type", interface_type2str(e->type));
+
 			if (e->is1905_link) {
 				blobmsg_add_u8(&bb, "is1905", true);
 				hwaddr_ntoa(e->aladdr, alstr);

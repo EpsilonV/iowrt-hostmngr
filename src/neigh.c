@@ -410,6 +410,7 @@ struct neigh_entry *neigh_entry_create(void *priv, uint8_t *macaddr, uint16_t st
 	}
 
 	INIT_LIST_HEAD(&e->iplist);
+	INIT_LIST_HEAD(&e->iflist);
 	e->ipv4.family = AF_INET;
 	e->state = state;
 	strncpy(e->ifname, ifname, 15);
@@ -478,6 +479,7 @@ static void neigh_entry_delete(struct neigh_entry *e)
 			free(e->cookie);
 
 		list_flush(&e->iplist, struct ip_address_entry, list);
+		list_flush(&e->iflist, struct node_interface, list);
 		free(e);
 	}
 }
@@ -627,6 +629,27 @@ struct neigh_entry *neigh_lookup_by_ipaddr(void *priv, struct ip_address *ip)
 	hlist_for_each_entry(e, &p->nftable.iptable[key], iphlist) {
 		if (ipaddr_equal(&e->ip, ip))
 			return e->neigh;
+	}
+
+	return NULL;
+}
+
+
+struct neigh_entry *neigh_lookup_by_aladdr(void *priv, uint8_t *aladdr)
+{
+	struct hostmngr_private *p = (struct hostmngr_private *)priv;
+	struct neigh_entry *e = NULL;
+	int idx;
+
+	for (idx = 0; idx < NEIGH_ENTRIES_MAX; idx++) {
+		if (hlist_empty(&p->neigh_q.table[idx]))
+			continue;
+
+		hlist_for_each_entry(e, &p->neigh_q.table[idx], hlist) {
+			if (!memcmp(e->aladdr, aladdr, 6)) {
+				return e;
+			}
+		}
 	}
 
 	return NULL;
@@ -1383,4 +1406,20 @@ int hostlist_flush(struct hostmngr_private *priv)
 	}
 
 	return 0;
+}
+
+struct node_interface *neigh_macaddr_to_interface(struct neigh_entry *e,
+						   uint8_t *macaddr)
+{
+        struct node_interface *iface = NULL;
+
+        if (list_empty(&e->iflist))
+                return NULL;
+
+        list_for_each_entry(iface, &e->iflist, list) {
+                if (!memcmp(iface->macaddr, macaddr, 6))
+                        return iface;
+        }
+
+        return NULL;
 }
