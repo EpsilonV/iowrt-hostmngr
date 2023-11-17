@@ -4,7 +4,7 @@ LIBDM = libhostmngr.so
 HOSTMNGR_VERSION:=0.1
 CFLAGS += -I. -D_GNU_SOURCE
 CFLAGS += -I/usr/include/libnl3
-CFLAGS += -ggdb3 -Wall -O0
+CFLAGS += -Wall
 
 ifeq ($(CC),clang)
 	CFLAGS += -Wno-gnu-variable-sized-type-not-at-end
