@@ -216,7 +216,7 @@ bool ipaddr_is_zero(struct ip_address *a)
 
 enum if_mediatype ieee80211_str_to_mediatype(char *m)
 {
-        if (!strcmp(m, "IEEE_802_3U_FAST_ETHERNET")) {
+	if (!strcmp(m, "IEEE_802_3U_FAST_ETHERNET")) {
 		return IF_MEDIA_ETH;
 	} else if (!strcmp(m, "IEEE_802_3AB_GIGABIT_ETHERNET")) {
 		return IF_MEDIA_ETH;

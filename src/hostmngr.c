@@ -537,17 +537,17 @@ static void recv_arp_cb(struct uloop_fd *u, unsigned int events)
 	struct local_interface *iface = (struct local_interface *)sk->priv;
 
 	if (u->error) {
-               //int ret = -1;
-               //socklen_t ret_len = sizeof(ret);
+		//int ret = -1;
+		//socklen_t ret_len = sizeof(ret);
 
 		dbg("%s: - error -\n", __func__);
-               u->error = false;
-               /*
-               if (e->error_cb &&
-                   getsockopt(u->fd, SOL_SOCKET, SO_ERROR, &ret, &ret_len) == 0) {
-                       e->error_cb(e, ret);
-               }
-	       */
+		u->error = false;
+		/*
+		if (e->error_cb &&
+		    getsockopt(u->fd, SOL_SOCKET, SO_ERROR, &ret, &ret_len) == 0) {
+		       e->error_cb(e, ret);
+		}
+		*/
 	}
 
 	for (;;) {
