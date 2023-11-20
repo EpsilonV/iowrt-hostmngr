@@ -311,8 +311,14 @@ static int hostmngr_handle_nlevents_link(struct hostmngr_private *priv,
 
 	nla_memcpy(ifname, nla[IFLA_IFNAME], 15);
 	iface = hostmngr_ifname_to_interface(priv, ifname);
-	if (!iface)
-		return NL_SKIP;	/* not interested */
+	if (!iface) {
+		iface = hostmngr_alloc_interface(ifname);
+		if (iface) {
+			list_add_tail(&iface->list, &priv->iflist);
+			priv->num_local_interfaces++;
+		} else
+			return NL_SKIP;	/* not interested */
+	}
 
 	nla_memcpy(macaddr, nla[IFLA_ADDRESS], sizeof(macaddr));
 	iface->ifflags = ifi->ifi_flags;

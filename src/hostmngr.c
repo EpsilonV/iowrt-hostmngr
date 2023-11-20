@@ -51,6 +51,60 @@ static void hostmngr_sighandler(int sig)
 	signal_pending = sig;
 }
 
+struct local_interface *hostmngr_alloc_interface(const char *ifname)
+{
+	struct local_interface *iface = NULL;
+	struct ip_address ips[32] = {0};
+	int num_ipaddrs = 32;
+	int ret;
+
+	iface = calloc(1, sizeof(*iface));
+	if (!iface) {
+		return NULL;
+	}
+
+	snprintf(iface->ifname, 16, "%s", ifname);
+	iface->ifindex = if_nametoindex(ifname);
+	dbg("%s: %s (%d)\n", __func__, iface->ifname, iface->ifindex);
+	if_gethwaddr(ifname, iface->macaddr);
+	if_getflags(ifname, &iface->ifflags);
+	if_getoperstate(ifname, &iface->operstate);
+	if_getcarrier(ifname, &iface->carrier);
+
+	iface->is_bridge = if_isbridge(iface->ifname);
+	if (!iface->is_bridge) {
+		int br_ifindex;
+
+		br_ifindex = if_isbridge_interface(iface->ifname);
+		if (br_ifindex > 0) {
+			iface->is_brif = true;
+			iface->brport = if_brportnum(iface->ifname);
+			iface->br_ifindex = br_ifindex;
+		}
+	}
+
+	ret = if_getaddrs(iface->ifname, ips, &num_ipaddrs);
+	if (!ret && num_ipaddrs > 0) {
+		iface->ipaddrs = calloc(num_ipaddrs, sizeof(struct ip_address));
+		if (iface->ipaddrs) {
+			iface->num_ipaddrs = num_ipaddrs;
+			memcpy(iface->ipaddrs, ips, num_ipaddrs * sizeof(struct ip_address));
+		}
+	}
+
+	if (strncmp(iface->ifname, "lo", 2)) {
+		if (is_wifi_interface(iface->ifname)) {
+			iface->mediatype = IF_MEDIA_WIFI;
+			if (is_ap_interface(iface->ifname))
+				iface->is_ap = true;
+		} else {
+			iface->mediatype = IF_MEDIA_ETH;
+		}
+	}
+
+	return iface;
+}
+
 void enum_interfaces_cb(struct nl_object *obj, void *arg)
 {
 	struct enum_interfaces_arg {

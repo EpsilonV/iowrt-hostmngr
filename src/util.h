@@ -39,6 +39,8 @@ int if_getmediatype(const char *ifname, enum if_mediatype *mtype);
 
 enum if_mediatype ieee80211_str_to_mediatype(char *m);
 
+int if_getcarrier(const char *ifname, int *carrier);
+
 #ifndef BIT
 #define BIT(x)	(1 << (x))
 #endif

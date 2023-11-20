@@ -305,6 +305,8 @@ int hostmngr_init(void **priv, void *user_opts);
 int hostmngr_exit(void *priv);
 void hostmngr_run(void *priv);
 
+struct local_interface *hostmngr_alloc_interface(const char *ifname);
+
 int hostmngr_get_known_neighbors(struct hostmngr_private *priv, char *ifname);
 int hostmngr_get_neigh_hostname(struct neigh_queue *q, uint8_t *macaddr);
 
