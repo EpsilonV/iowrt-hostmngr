@@ -387,6 +387,26 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 				return;
 			}
 
+			/* appropriately set neigh-type of non-local hosts */
+			if (memcmp(node_aladdr, priv->ieee1905id, 6)) {
+				struct neigh_entry *rn = NULL;
+
+				rn = neigh_lookup(&priv->neigh_q, xbr_macaddr);
+				if (rn) {
+					rn->isremote = 1;
+					n = neigh_lookup_by_aladdr(priv, node_aladdr);
+					if (n) {
+						struct node_interface *nif = NULL;
+
+						list_for_each_entry(nif, &rn->iflist, list) {
+							if (!memcmp(nif->macaddr, xbr_viaaddr, 6) &&
+							    nif->mediatype == IF_MEDIA_WIFI)
+								rn->type =NEIGH_TYPE_WIFI;
+						}
+					}
+				}
+			}
+
 			dbg("%s: Xbr " MACFMT "\n", __func__, MAC2STR(xbr_macaddr));
 			dbg("%s: Xif " MACFMT "\n", __func__, MAC2STR(xbr_viaaddr));
 			iter++;
@@ -704,6 +724,7 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			blobmsg_add_string(&bb, "macaddr", macstr);
 			blobmsg_add_string(&bb, "hostname", e->hostname);
 			blobmsg_add_u8(&bb, "active", e->unreachable ? false : true);
+			blobmsg_add_u8(&bb, "local", e->isremote ? false : true);
 
 			t = gmtime(&e->lastchange);
 			strftime(tbuf, sizeof(tbuf), "%Y-%m-%dT%H:%M:%SZ", t);

@@ -634,7 +634,6 @@ struct neigh_entry *neigh_lookup_by_ipaddr(void *priv, struct ip_address *ip)
 	return NULL;
 }
 
-
 struct neigh_entry *neigh_lookup_by_aladdr(void *priv, uint8_t *aladdr)
 {
 	struct hostmngr_private *p = (struct hostmngr_private *)priv;

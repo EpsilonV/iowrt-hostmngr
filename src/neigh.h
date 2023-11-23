@@ -64,6 +64,7 @@ struct neigh_entry {
 	char ifname[16];
 	uint16_t brport;		/* valid when 'ifname' is bridge type */
 	enum neigh_type type;
+	uint8_t isremote;		/* true when connected behind extender */
 	uint8_t is1905;
 	uint8_t is1905_slave;		/* member interface of 1905 device */
 	uint8_t is1905_link;		/* 1905 interface forming link with nbr */
