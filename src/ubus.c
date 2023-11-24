@@ -341,8 +341,12 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 			dbg("%s: Nbr " MACFMT "\n", __func__, MAC2STR(nbr_macaddr));
 			dbg("%s: Nif " MACFMT "\n", __func__, MAC2STR(nbr_viaaddr));
 
-			if (!memcmp(nbr_macaddr, priv->ieee1905id, 6))
+			if (!memcmp(nbr_macaddr, priv->ieee1905id, 6)) {
 				neigh_set_1905_linkaddr(&priv->neigh_q, node_aladdr, nbr_viaaddr);
+				neigh_set_remote(&priv->neigh_q, nbr_viaaddr, 0);
+			} else {
+				neigh_set_remote(&priv->neigh_q, nbr_viaaddr, 1);
+			}
 
 			iter++;
 		}

@@ -186,6 +186,7 @@ void neigh_probe_unreachable(void *nq, const char *ifname);
 void neigh_mark_reachable(void *nq, uint8_t *macaddr, const char *ifname);
 
 int neigh_set_type(void *q, uint8_t *macaddr, enum neigh_type type);
+int neigh_set_remote(void *q, uint8_t *macaddr, uint8_t val);
 uint16_t neigh_get_brport(void *q, uint8_t *macaddr);
 int neigh_set_1905(void *q, uint8_t *macaddr, uint8_t val);
 int neigh_set_1905_slave(void *nq, uint8_t *macaddr, uint8_t *aladdr, uint8_t val);

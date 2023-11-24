@@ -928,6 +928,19 @@ int neigh_set_1905(void *nq, uint8_t *macaddr, uint8_t val)
 	return 0;
 }
 
+int neigh_set_remote(void *q, uint8_t *macaddr, uint8_t val)
+{
+	struct neigh_entry *e = NULL;
+
+	e = neigh_lookup(q, macaddr);
+	if (!e)
+		return -1;
+
+	e->isremote = !!val;
+
+	return 0;
+}
+
 //TODO:
 int neigh_set_1905_linkaddr(void *nq, uint8_t *aladdr, uint8_t *linkaddr)
 {
