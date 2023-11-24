@@ -398,38 +398,45 @@ static int get_HostsHost_AssociatedDevice(char *refparam, struct dmctx *ctx, voi
 
 static int get_HostsHost_Layer1Interface(char *refparam, struct dmctx *ctx, void *data, char *instance, char **value)
 {
-	char buf[4096] = {0};
-	char *linker = NULL;
-	unsigned pos = 0;
+	bool is_local = dmuci_string_to_boolean(dmjson_get_value((json_object *)data, 1, "local"));
 
-	buf[0] = 0;
+	if (is_local) {
+		char buf[4096] = {0};
+		char *linker = NULL;
+		unsigned pos = 0;
 
-	char *type = dmjson_get_value((json_object *)data, 1, "interface_type");
+		buf[0] = 0;
 
-	if (DM_LSTRCMP(type, "Wi-Fi") == 0) {
-		bool is1905 = dmuci_string_to_boolean(dmjson_get_value((json_object *)data, 1, "is1905"));
-		linker = dmjson_get_value((json_object *)data, 1, is1905 ? "parent_device" : "device");
+		char *type = dmjson_get_value((json_object *)data, 1, "interface_type");
 
-		struct uci_section *iface_s = get_dup_section_in_config_opt("wireless", "wifi-iface", "ifname", linker);
-		dmuci_get_value_by_section_string(iface_s, "device", &linker);
+		if (DM_LSTRCMP(type, "Wi-Fi") == 0) {
+			bool is1905 = dmuci_string_to_boolean(dmjson_get_value((json_object *)data, 1, "is1905"));
+			linker = dmjson_get_value((json_object *)data, 1, is1905 ? "parent_device" : "device");
 
-		bbf_get_reference_param("Device.WiFi.Radio.", "Name", linker, value);
-		if (DM_STRLEN(*value))
-			pos += snprintf(&buf[pos], sizeof(buf) - pos, "%s,", *value);
+			struct uci_section *iface_s = get_dup_section_in_config_opt("wireless", "wifi-iface", "ifname", linker);
+			dmuci_get_value_by_section_string(iface_s, "device", &linker);
+
+			bbf_get_reference_param("Device.WiFi.Radio.", "Name", linker, value);
+			if (DM_STRLEN(*value))
+				pos += snprintf(&buf[pos], sizeof(buf) - pos, "%s,", *value);
+		} else {
+			linker = dmjson_get_value((json_object *)data, 1, "device");
+			struct uci_section *device_s = get_dup_section_in_config_opt("network", "device", "name", linker);
+			dmuci_get_value_by_section_string(device_s, "ifname", &linker);
+
+			bbf_get_reference_param("Device.Ethernet.Interface.", "Name", linker, value);
+			if (DM_STRLEN(*value))
+				pos += snprintf(&buf[pos], sizeof(buf) - pos, "%s,", *value);
+		}
+
+		if (pos)
+			buf[pos - 1] = 0;
+
+		*value = dmstrdup(buf);
 	} else {
-		linker = dmjson_get_value((json_object *)data, 1, "device");
-		struct uci_section *device_s = get_dup_section_in_config_opt("network", "device", "name", linker);
-		dmuci_get_value_by_section_string(device_s, "ifname", &linker);
-
-		bbf_get_reference_param("Device.Ethernet.Interface.", "Name", linker, value);
-		if (DM_STRLEN(*value))
-			pos += snprintf(&buf[pos], sizeof(buf) - pos, "%s,", *value);
+		*value = "";
 	}
 
-	if (pos)
-		buf[pos - 1] = 0;
-
-	*value = dmstrdup(buf);
 	return 0;
 }
 
