@@ -385,7 +385,7 @@ static int get_HostsHost_AssociatedDevice(char *refparam, struct dmctx *ctx, voi
 	if (DM_STRLEN(*value))
 		pos += snprintf(&buf[pos], sizeof(buf) - pos, "%s,", *value);
 
-	bbf_get_reference_param("Device.WiFi.DataElements.Network.Device.*.Radio.*.BSS.", "MACAddress", linker, value);
+	bbf_get_reference_param("Device.WiFi.DataElements.Network.Device.*.Radio.*.BSS.*.STA.", "MACAddress", linker, value);
 	if (DM_STRLEN(*value))
 		pos += snprintf(&buf[pos], sizeof(buf) - pos, "%s,", *value);
 
