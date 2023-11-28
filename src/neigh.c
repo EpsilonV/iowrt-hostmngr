@@ -1067,6 +1067,44 @@ int neigh_is_wifi_type(void *priv, uint8_t *macaddr)
 	return 0;
 }
 
+void hostmngr_get_wifi_stations(struct hostmngr_private *priv,
+				struct local_interface *iface)
+{
+	uint8_t stas[6*128] = {0};
+	int num = 128;
+	int ret;
+	int i;
+
+	ret = ap_get_assoclist(iface->ifname, stas, &num);
+	if (ret)
+		return;
+
+	for (i = 0; i < num; i++) {
+		struct neigh_entry *new = NULL;
+		uint8_t *macaddr = &stas[i*6];
+
+		new = neigh_enqueue(&priv->neigh_q, macaddr,
+			      NEIGH_STATE_REACHABLE,
+			      iface->ifname,
+			      NEIGH_TYPE_WIFI,
+			      NULL,
+			      NEIGH_AGEOUT_DEFAULT,
+			      NULL);
+		if (new) {
+			hostmngr_get_neigh_hostname(&priv->neigh_q, macaddr);
+
+			/* add/update history cache for this neigh */
+			neigh_history_enqueue(priv, new,
+					      priv->cfg.history_ageout);
+
+			if (!ipaddr_is_zero(&new->ipv4))
+				hostmngr_host_event(priv, HOST_EVENT_CONNECT, new);
+			else
+				new->event_pending = 1;
+		}
+	}
+}
+
 struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 				  char *ifname, enum neigh_type type,
 				  struct ip_address *ip, uint32_t timeout,

@@ -333,6 +333,14 @@ int hostmngr_get_interface_neighbors(struct hostmngr_private *priv)
 		if (e->exclude || hwaddr_is_zero(e->macaddr))
 			continue;
 
+		if (e->is_ap)
+			hostmngr_get_wifi_stations(priv, e);
+	}
+
+	list_for_each_entry(e, &priv->iflist, list) {
+		if (e->exclude || hwaddr_is_zero(e->macaddr))
+			continue;
+
 		hostmngr_get_known_neighbors(priv, e->ifname);
 	}
 
