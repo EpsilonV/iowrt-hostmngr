@@ -1122,6 +1122,7 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 
 	neigh_queue_print(q);
 
+
 	e = neigh_lookup(nq, macaddr);
 	if (e) {
 		struct ip_address_entry *ipaddr;
@@ -1238,6 +1239,9 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 		/* dbg("ENQ:   " MACFMT " state = 0x%04x  ifname = %s\n",
 			MAC2STR(macaddr), state, ifname); */
 
+		if (if_isbridge(ifname))
+			hostmngr_update_neigh_brport(priv, ifname);
+
 		hostlist_add_entry(priv, macaddr);
 
 		/* reduce timeout of non-reachable entry for quick probing */
@@ -1285,8 +1289,6 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 			}
 		}
 
-		if (if_isbridge(ifname))
-			hostmngr_update_neigh_brport(priv, ifname);
 
 		return e;
 	}
