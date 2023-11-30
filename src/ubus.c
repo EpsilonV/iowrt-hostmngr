@@ -369,6 +369,7 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 			uint8_t xbr_viaaddr[6] = {0};
 			char xbr_macstr[18] = {0};
 			char xbr_viastr[18] = {0};
+			struct neigh_entry *rn = NULL;
 
 			blobmsg_parse(xbr_attrs, 2, tbxbr, blobmsg_data(nn_attr), blobmsg_data_len(nn_attr));
 			if (!tbxbr[0] || !tbxbr[1])
@@ -393,10 +394,8 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 			}
 
 			/* appropriately set neigh-type of non-local hosts */
+			rn = neigh_lookup(&priv->neigh_q, xbr_macaddr);
 			if (memcmp(node_aladdr, priv->ieee1905id, 6)) {
-				struct neigh_entry *rn = NULL;
-
-				rn = neigh_lookup(&priv->neigh_q, xbr_macaddr);
 				if (rn) {
 					rn->isremote = 1;
 					n = neigh_lookup_by_aladdr(priv, node_aladdr);
@@ -410,6 +409,9 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 						}
 					}
 				}
+			} else {
+				if (rn)
+					rn->isremote = 0;
 			}
 
 			dbg("%s: Xbr " MACFMT "\n", __func__, MAC2STR(xbr_macaddr));
