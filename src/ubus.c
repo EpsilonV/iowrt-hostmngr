@@ -294,6 +294,7 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 			}
 
 			neigh_set_1905_link(&priv->neigh_q, if_macaddr, node_aladdr, 1);
+			neigh_history_entry_set_1905(&priv->neigh_q, if_macaddr, 1);
 			neigh_history_entry_set_1905_link(&priv->neigh_q, if_macaddr, node_aladdr, 1);
 			dbg("%s: Interface " MACFMT "\n", __func__, MAC2STR(if_macaddr));
 			iter++;
@@ -838,7 +839,7 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 					continue;
 				}
 
-				if (he->is1905 || (he->is1905_slave && !he->is1905_link)) {
+				if (he->is1905_slave && !he->is1905_link) {
 					dbg("%s: skipping history entry " MACFMT"\n",
 					    __func__, MAC2STR(he->macaddr));
 					continue;

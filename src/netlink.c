@@ -193,7 +193,7 @@ static int hostmngr_handle_neigh_tbl_change(struct hostmngr_private *priv, bool 
 	}
 
 	eh = neigh_history_lookup(&priv->neigh_q, macaddr);
-	if (eh && eh->type == NEIGH_TYPE_WIFI) {
+	if (eh && eh->type == NEIGH_TYPE_WIFI && eh->is1905 == false) {
 		struct neigh_entry *e;
 
 		e = neigh_lookup(&priv->neigh_q, macaddr);
