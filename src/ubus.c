@@ -396,17 +396,43 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 			/* appropriately set neigh-type of non-local hosts */
 			rn = neigh_lookup(&priv->neigh_q, xbr_macaddr);
 			if (memcmp(node_aladdr, priv->ieee1905id, 6)) {
+				enum neigh_type rn_type = NEIGH_TYPE_ETH;
+
+				n = neigh_lookup_by_aladdr(priv, node_aladdr);
+				if (n) {
+					struct node_interface *nif = NULL;
+
+					list_for_each_entry(nif, &n->iflist, list) {
+						if (!memcmp(nif->macaddr, xbr_viaaddr, 6) &&
+						    nif->mediatype == IF_MEDIA_WIFI)
+							rn_type = NEIGH_TYPE_WIFI;
+					}
+				}
+
 				if (rn) {
 					rn->isremote = 1;
-					n = neigh_lookup_by_aladdr(priv, node_aladdr);
-					if (n) {
-						struct node_interface *nif = NULL;
+					rn->type = rn_type;
+				} else {
+					/* create remote non-1905 host entry */
+					dbg("%s: neigh_enqueue " MACFMT " (priv = %p) >>>\n",
+					    __func__, MAC2STR(xbr_macaddr), priv);
+					rn = neigh_enqueue(&priv->neigh_q, xbr_macaddr,
+						      NEIGH_STATE_REACHABLE,
+						      "br-lan", /* FIXME */
+						      rn_type,
+						      NULL,
+						      NEIGH_AGEOUT_DEFAULT,
+						      NULL);
+					if (rn) {
+						rn->isremote = 1;
+						hostmngr_get_neigh_hostname(&priv->neigh_q, xbr_macaddr);
+						neigh_history_enqueue(priv, rn,
+								      priv->cfg.history_ageout);
 
-						list_for_each_entry(nif, &rn->iflist, list) {
-							if (!memcmp(nif->macaddr, xbr_viaaddr, 6) &&
-							    nif->mediatype == IF_MEDIA_WIFI)
-								rn->type =NEIGH_TYPE_WIFI;
-						}
+						if (!ipaddr_is_zero(&rn->ipv4))
+							hostmngr_host_event(priv, HOST_EVENT_CONNECT, rn);
+						else
+							rn->event_pending = 1;
 					}
 				}
 			} else {
