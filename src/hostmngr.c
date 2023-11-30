@@ -755,6 +755,7 @@ static void hostmngr_periodic_refresh(atimer_t *t)
 {
 	struct hostmngr_private *p = container_of(t, struct hostmngr_private, refreshtimer);
 
+	hostmngr_get_interface_network(p);
 	hostmngr_get_1905_aladdr(p);
 	hostmngr_get_1905_topology(p);
 	timer_set(t, 11000);
