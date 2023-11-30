@@ -116,7 +116,6 @@ int hostmngr_update_neigh_brport(struct hostmngr_private *priv, char *brname)
 {
 	struct br_fdb_entry fdbs[512];
 	struct __fdb_entry fdb[256];
-	bool skiplocal = true;
 	char path[512] = {0};
 	long offset = 0;
 	int i, n;
@@ -141,7 +140,7 @@ int hostmngr_update_neigh_brport(struct hostmngr_private *priv, char *brname)
 			break;
 
 		for (i = 0; i < n; i++) {
-			if (skiplocal && fdb[i].is_local == 1)
+			if (fdb[i].is_local == 1)
 				continue;
 
 			memcpy(fdbs[num].macaddr, fdb[i].mac_addr, 6);
@@ -298,6 +297,7 @@ static int hostmngr_handle_nlevents_link(struct hostmngr_private *priv,
 	bool delif = false;
 	int carrier = -1;
 	int master = -1;
+	int br_ifindex;
 
 
 	trace("%s: ------------->\n", __func__);
@@ -337,6 +337,8 @@ static int hostmngr_handle_nlevents_link(struct hostmngr_private *priv,
 		if (!add && master > 0 && master == iface->br_ifindex) {
 			iface->nomaster = 1;
 			delif = true;
+			iface->brport = 0;
+			iface->is_brif = 0;
 		} else if (add && master == iface->br_ifindex && iface->nomaster) {
 			iface->nomaster = 0;
 			addif = true;
@@ -380,6 +382,14 @@ static int hostmngr_handle_nlevents_link(struct hostmngr_private *priv,
 	 * ifdown: operstate = IF_OPER_DOWN
 	 * ifup: operstate = IF_OPER_UP
 	 */
+
+        br_ifindex = if_isbridge_interface(ifname);
+        if (br_ifindex > 0) {
+                iface->is_brif = true;
+                iface->brport = if_brportnum(iface->ifname);
+                iface->br_ifindex = br_ifindex;
+        }
+
 	if (operstate_xchg == -1 || carrier_xchg == -1 || delif) {
 		dbg("%s: %s either went down, link-lost or removed from bridge."
 		    "Set hosts unreachable through it\n", __func__, ifname);
@@ -388,16 +398,6 @@ static int hostmngr_handle_nlevents_link(struct hostmngr_private *priv,
 	} else if (operstate_xchg == 1 || carrier_xchg == 1 || addif) {
 		dbg("%s: %s is up or added to bridge\n", __func__, ifname);
 
-		if (!iface->is_bridge) {
-			int br_ifindex;
-
-			br_ifindex = if_isbridge_interface(ifname);
-			if (br_ifindex > 0) {
-				iface->is_brif = true;
-				iface->brport = if_brportnum(iface->ifname);
-				iface->br_ifindex = br_ifindex;
-			}
-		}
 
 		neigh_probe_unreachable(&priv->neigh_q, ifname);
 	}
