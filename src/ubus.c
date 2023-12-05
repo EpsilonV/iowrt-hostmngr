@@ -344,9 +344,9 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 
 			if (!memcmp(nbr_macaddr, priv->ieee1905id, 6)) {
 				neigh_set_1905_linkaddr(&priv->neigh_q, node_aladdr, nbr_viaaddr);
-				neigh_set_remote(&priv->neigh_q, nbr_viaaddr, 0);
+				neigh_set_1905_remote(&priv->neigh_q, node_aladdr, 0);
 			} else {
-				neigh_set_remote(&priv->neigh_q, nbr_viaaddr, 1);
+				neigh_set_1905_remote(&priv->neigh_q, node_aladdr, 1);
 			}
 
 			iter++;

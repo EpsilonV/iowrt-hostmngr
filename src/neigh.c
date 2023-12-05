@@ -928,17 +928,21 @@ int neigh_set_1905(void *nq, uint8_t *macaddr, uint8_t val)
 	return 0;
 }
 
-int neigh_set_remote(void *q, uint8_t *macaddr, uint8_t val)
+int neigh_set_1905_remote(void *nq, uint8_t *aladdr, uint8_t val)
 {
+	int idx;
+	struct neigh_queue *q = (struct neigh_queue *)nq;
 	struct neigh_entry *e = NULL;
 
-	e = neigh_lookup(q, macaddr);
-	if (!e)
-		return -1;
+	for (idx = 0; idx < NEIGH_ENTRIES_MAX; idx++) {
+		if (hlist_empty(&q->table[idx]))
+			continue;
 
-	e->isremote = !!val;
-
-	return 0;
+		hlist_for_each_entry(e, &q->table[idx], hlist) {
+			if (!memcmp(e->aladdr, aladdr, 6) && e->is1905_link)
+				e->isremote = !!val;
+		}
+	}
 }
 
 //TODO:
