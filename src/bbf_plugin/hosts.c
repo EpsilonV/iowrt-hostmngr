@@ -458,6 +458,10 @@ static int get_HostsHost_InterfaceType(char *refparam, struct dmctx *ctx, void *
 static int get_HostsHost_HostName(char *refparam, struct dmctx *ctx, void *data, char *instance, char **value)
 {
 	*value = dmjson_get_value((json_object *)data, 1, "hostname");
+
+	if (DM_STRCMP(*value, "*") == 0)
+		*value = "";
+
 	return 0;
 }
 
