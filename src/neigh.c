@@ -1398,7 +1398,7 @@ int neigh_dequeue(void *nq, uint8_t *macaddr, void **cookie)
 		return 0;
 	}
 #endif
-	if (e->type == NEIGH_TYPE_WIFI)
+	if (!(e->is1905 || (e->is1905_slave && !e->is1905_link)))
 		hostmngr_host_event(priv, HOST_EVENT_DISCONNECT, e);
 
 	neigh_delete(e);
