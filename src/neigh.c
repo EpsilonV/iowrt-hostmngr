@@ -830,6 +830,7 @@ void neigh_mark_reachable(void *nq, uint8_t *macaddr, const char *ifname)
 				//struct neigh_history_entry *he = NULL;
 
 				if (e->unreachable) {
+					hostmngr_get_neigh_hostname(q, macaddr);
 					e->unreachable = 0;
 					time(&e->lastchange);
 					err("Marking " MACFMT " reachable through %s\n",
@@ -837,7 +838,10 @@ void neigh_mark_reachable(void *nq, uint8_t *macaddr, const char *ifname)
 
 					memset(e->ifname, 0, sizeof(e->ifname));
 					strncpy(e->ifname, ifname, strlen(ifname));
-					hostmngr_host_event(priv, HOST_EVENT_CONNECT, e);
+					if (e->ipv4_type_static || strlen(e->hostname))
+						hostmngr_host_event(priv, HOST_EVENT_CONNECT, e);
+					else
+						e->event_pending = 1;
 				}
 				/*
 				he = neigh_history_lookup(nq, e->macaddr);
@@ -1103,7 +1107,7 @@ void hostmngr_get_wifi_stations(struct hostmngr_private *priv,
 			neigh_history_enqueue(priv, new,
 					      priv->cfg.history_ageout);
 
-			if (!ipaddr_is_zero(&new->ipv4))
+			if (!ipaddr_is_zero(&new->ipv4) && (new->ipv4_type_static || strlen(new->hostname)))
 				hostmngr_host_event(priv, HOST_EVENT_CONNECT, new);
 			else
 				new->event_pending = 1;
@@ -1187,7 +1191,9 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 		if (ip) {
 			/* can get overridden by dhcp lease entry */
 			if (ip->family == AF_INET) {
-				if (!ipaddr_equal(&e->ipv4, ip)) {
+				hostmngr_get_neigh_hostname(q, e->macaddr);
+
+				if (!ipaddr_equal(&e->ipv4, ip) && (e->ipv4_type_static || strlen(e->hostname))) {
 					memcpy(&e->ipv4, ip, sizeof(*ip));
 					e->event_pending = 0;
 					hostmngr_host_event(priv, HOST_EVENT_CONNECT, e);
@@ -1211,6 +1217,18 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 				if (new) {
 					memcpy(&new->ip, ip, sizeof(*ip));
 					list_add_tail(&new->list, &e->iplist);
+				}
+			}
+
+			/* can get overridden by dhcp lease entry */
+			if (ip->family == AF_INET) {
+				if (!ipaddr_equal(&e->ipv4, ip)) {
+					memcpy(&e->ipv4, ip, sizeof(*ip));
+					if (e->ipv4_type_static || strlen(e->hostname)) {
+						e->event_pending = 0;
+						hostmngr_host_event(priv, HOST_EVENT_CONNECT, e);
+					} else
+						e->event_pending = 1;
 				}
 			}
 		}

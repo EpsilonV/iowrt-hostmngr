@@ -490,8 +490,10 @@ int hostmngr_get_neigh_hostname(struct neigh_queue *q, uint8_t *macaddr)
 		return -1;
 
 	ret = read_dhcpv4_lease_table(&entries, &num);
-	if (ret || num <= 0)
-		return -1;
+	if (ret || num <= 0) {
+		ret = -1;
+		goto out;
+	}
 
 	dbg("%s: num-dhcphosts = %d\n", __func__, num);
 	hosts = (struct dhcp_clients *)entries;
@@ -503,6 +505,7 @@ int hostmngr_get_neigh_hostname(struct neigh_queue *q, uint8_t *macaddr)
 			e->ipv4.family = AF_INET;
 			e->leasetime = h->leasetime;
 			e->ipv4_type_dhcp = 1;
+			e->ipv4_type_static = 0;
 
 			ipn = neigh_ip_entry_lookup2(priv, &e->ipv4);
 			if (ipn) {
@@ -511,12 +514,24 @@ int hostmngr_get_neigh_hostname(struct neigh_queue *q, uint8_t *macaddr)
 				dbg("Host " MACFMT " with ip = %s (0x%x) added to iptable\n",
 				    MAC2STR(e->macaddr), h->ipv4, e->ipv4.addr.ip4.s_addr);
 			}
+
 			ret = 0;
 			break;
 		}
 	}
 
-	free(entries);
+
+out:
+	/* if lease table has been consulted before with no results
+	 * assume static IP address
+	 */
+	if (e->event_pending && !strlen(e->hostname)) {
+		e->ipv4_type_static = 1;
+		e->ipv4_type_dhcp = 0;
+	}
+
+	if (entries)
+		free(entries);
 	return ret;
 }
 

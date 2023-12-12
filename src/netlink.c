@@ -202,7 +202,7 @@ static int hostmngr_handle_neigh_tbl_change(struct hostmngr_private *priv, bool 
 			return 0;
 		}
 
-		if (e->event_pending && !ipaddr_is_zero(&e->ipv4)) {
+		if (e->event_pending && !ipaddr_is_zero(&e->ipv4) && strlen(e->hostname)) {
 			e->event_pending = 0;
 			hostmngr_host_event(priv, HOST_EVENT_CONNECT, e);
 		}
@@ -218,7 +218,11 @@ static int hostmngr_handle_neigh_tbl_change(struct hostmngr_private *priv, bool 
 		/* add/update history cache for this neigh */
 		neigh_history_enqueue(priv, new, priv->cfg.history_ageout);
 
-		hostmngr_host_event(priv, HOST_EVENT_CONNECT, new);
+		if (new->ipv4_type_static || strlen(new->hostname))
+			hostmngr_host_event(priv, HOST_EVENT_CONNECT, new);
+		else
+			new->event_pending = 1;
+
 	}
 
 
