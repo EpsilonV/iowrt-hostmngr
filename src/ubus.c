@@ -1406,6 +1406,8 @@ int hostmngr_host_event(struct hostmngr_private *priv, const char *event,
 	net = hostmngr_ifname_to_network(priv, e->ifname);
 	blobmsg_add_string(&b, "network", net ? net : "");
 
+	blobmsg_add_string(&b, "hostname", e->hostname);
+
 	ubus_send_event(priv->bus, HOST_EVENT, b.head);
 	blob_buf_free(&b);
 
