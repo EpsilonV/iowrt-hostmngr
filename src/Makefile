@@ -32,7 +32,7 @@ endif
 
 LIBS = -leasy -lubus -lubox -ljson-c -lblobmsg_json -luci
 LIBS += -lnl-3 -lnl-genl-3 -lnl-route-3
-LIBS += -lnetfilter_conntrack -lnfnetlink -lmnl
+LIBS += -lnetfilter_conntrack -lnfnetlink -lmnl -lwifiutils
 
 ifneq (,$(findstring HAS_WIFI,$(CFLAGS)))
 LIBS += -lwifi-7
