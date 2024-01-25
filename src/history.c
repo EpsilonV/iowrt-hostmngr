@@ -79,8 +79,10 @@ int neigh_history_store_to_json_file(void *priv, const char *file)
 	dbg("%s: Num history = %u\n", __func__, q->num_history);
 	jo = json_object_new_object();
 	jarray = json_object_new_array_ext(q->num_history);
-	if (!jarray)
-		return -1;
+	if (!jarray) {
+		ret = -1;
+		goto err;
+	}
 
 	json_object_object_add(jo, "history", jarray);
 
@@ -99,6 +101,7 @@ int neigh_history_store_to_json_file(void *priv, const char *file)
 
 	json_object_to_file_ext(file, jo, JSON_C_TO_STRING_PRETTY);
 err:
+	json_object_put(jo);
 	return ret;
 }
 
@@ -140,7 +143,7 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 	struct json_object *jo, *jarray;
 	const char *key = "history";
 	time_t now = time(NULL);
-	int len, i;
+	int len, i, ret = 0;
 
 
 	jo = json_object_from_file(file);
@@ -151,7 +154,8 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 
 	if (!json_object_object_get_ex(jo, key, &jarray)) {
 		fprintf(stderr, "'%s' not found in '%s'\n", key, file);
-		return -1;
+		ret = -1;
+		goto err;
 	}
 
 	len = json_object_array_length(jarray);
@@ -176,7 +180,8 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 		json_get_key_value(je, "macaddr", macstr);
 		if (!hwaddr_aton(macstr, he.macaddr)) {
 			dbg("Invalid value in history!\n");
-			return -1;
+			ret = -1;
+			goto err;
 		}
 		json_get_key_value(je, "hostname", he.hostname);
 		json_get_key_value(je, "ipaddr", ipstr);
@@ -192,7 +197,8 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 		json_get_key_value(je, "ieee1905id", alstr);
 		if (!hwaddr_aton(alstr, he.aladdr)) {
 			dbg("Invalid alid in history!\n");
-			return -1;
+			ret = -1;
+			goto err;
 		}
 
 		json_object_object_get_ex(je, "stats", &je_ws);
@@ -247,7 +253,9 @@ int neigh_history_load_from_json_file(void *priv, const char *file)
 		neigh_history_entry_add(priv, &he);
 	}
 
-	return 0;
+err:
+	json_object_put(jo);
+	return ret;
 }
 
 int hosts_store_to_json_file(void *priv, const char *file)
@@ -272,6 +280,7 @@ int hosts_store_to_json_file(void *priv, const char *file)
 	}
 
 	json_object_to_file_ext(file, jo, JSON_C_TO_STRING_PRETTY);
+	json_object_put(jo);
 	return 0;
 }
 
@@ -291,6 +300,7 @@ int hosts_load_from_json_file(void *priv, const char *file)
 
 	if (!json_object_object_get_ex(jo, key, &jarray)) {
 		dbg("Invalid json file: '%s' not found in '%s'\n", key, file);
+		json_object_put(jo);
 		return -1;
 	}
 
@@ -310,6 +320,7 @@ int hosts_load_from_json_file(void *priv, const char *file)
 			memcpy(macstr, jstr, strlen(jstr));
 			if (!hwaddr_aton(macstr, macaddr)) {
 				dbg("Invalid macaddr at index %d in %s\n", i, file);
+				json_object_put(jo);
 				return -1;
 			}
 			dbg("macstr = '%s' (" MACFMT ")\n", macstr, MAC2STR(macaddr));
@@ -318,5 +329,6 @@ int hosts_load_from_json_file(void *priv, const char *file)
 		hostlist_add_entry(priv, macaddr);
 	}
 
+	json_object_put(jo);
 	return 0;
 }

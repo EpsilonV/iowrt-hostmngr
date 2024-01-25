@@ -35,6 +35,39 @@
 #include "lookup3_hash.h"
 
 
+void neigh_flowtable_flush(void *priv)
+{
+	struct hostmngr_private *p = (struct hostmngr_private *)priv;
+	struct neigh_flow_table *ft = (struct neigh_flow_table *)&p->nftable;
+	struct neigh_flow_entry *e = NULL;
+	struct hlist_node *tmp;
+	int i;
+
+	for (i = 0; i < NEIGH_FLOW_ENTRIES_MAX; i++) {
+		hlist_for_each_entry_safe(e, tmp, &ft->table[i], hlist) {
+			hlist_del(&e->hlist, &ft->table[i]);
+			free(e);
+		}
+	}
+}
+
+void neigh_iptable_flush(void *priv)
+{
+	struct hostmngr_private *p = (struct hostmngr_private *)priv;
+	struct neigh_flow_table *ft = (struct neigh_flow_table *)&p->nftable;
+	struct neigh_ip_entry *e = NULL;
+	struct hlist_node *tmp;
+	int i;
+
+	for (i = 0; i < NEIGH_IP_ENTRIES_MAX; i++) {
+		hlist_for_each_entry_safe(e, tmp, &ft->iptable[i], iphlist) {
+			hlist_del(&e->iphlist, &ft->iptable[i]);
+			free(e);
+		}
+	}
+}
+
+
 uint32_t ip4flow_hash(struct ip_address *sip, uint16_t sport,
 		      struct ip_address *dip, uint16_t dport,
 		      uint32_t protocol)
@@ -593,4 +626,10 @@ int nfct_get_entries_nolo(struct hostmngr_private *priv)
 		     ((ct_event.ev.error_cb) ? ULOOP_ERROR_CB : 0));
 
 	return 0;
+}
+
+void nfct_cleanup(void)
+{
+	uloop_fd_delete(&ct_event.ev.uloop);
+	nfct_close(ct_event.h);
 }

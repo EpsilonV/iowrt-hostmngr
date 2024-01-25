@@ -354,7 +354,9 @@ struct node *lookup_node(struct hostmngr_private *priv, struct list_head *list, 
 
 
 int nfct_get_entries_nolo(struct hostmngr_private *priv);
-
+void neigh_flowtable_flush(void *priv);
+void neigh_iptable_flush(void *priv);
+void nfct_cleanup(void);
 
 int neigh_history_entry_add(void *priv, struct neigh_history_entry *he);
 int neigh_history_enqueue(void *priv, struct neigh_entry *e, uint32_t timeout);

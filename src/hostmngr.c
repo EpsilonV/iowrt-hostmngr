@@ -252,6 +252,24 @@ void hostmngr_print_interfaces(struct hostmngr_private *priv)
 	}
 }
 
+void hostmngr_free_interfaces(struct hostmngr_private *priv)
+{
+	struct local_interface *e = NULL, *tmp;
+	int i = 0;
+
+	if (priv->num_local_interfaces == 0 || list_empty(&priv->iflist))
+		return;
+
+	list_for_each_entry_safe(e, tmp, &priv->iflist, list) {
+		if (e->mediainfo)
+			free(e->mediainfo);
+		if (e->num_ipaddrs && e->ipaddrs)
+			free(e->ipaddrs);
+		list_del(&e->list);
+		free(e);
+	}
+}
+
 #if 0
 int hostmngr_enumerate_interfaces_in_zone(struct hostmngr_private *priv,
 					  const char *zone, char *iflist,
@@ -820,6 +838,10 @@ void hostmngr_exit_private(struct hostmngr_private *priv)
 		hosts_store_to_json_file(priv, priv->cfg.hosts_file);
 	}
 
+	neigh_flowtable_flush(priv);
+	neigh_iptable_flush(priv);
+	hostmngr_free_interfaces(priv);
+
 	neigh_history_free(&priv->neigh_q);
 	hostlist_flush(priv);
 
@@ -907,12 +929,14 @@ int hostmngr_exit(void *handle)
 	timer_del(&priv->hbtimer);
 	timer_del(&priv->refreshtimer);
 
+	nfct_cleanup();
+
 	hostmngr_unregister_local_events(priv);
 	hostmngr_unregister_nlevents(priv);
 
 	hostmngr_remove_object(priv);
 	hostmngr_exit_private(priv);
-	//hostmngr_config_free(&priv->cfg);
+	hostmngr_config_free(&priv->cfg);
 
 	ubus_free(priv->bus);
 	uloop_done();
