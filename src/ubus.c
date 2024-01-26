@@ -771,7 +771,7 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			blobmsg_add_u32(&bb, "lease_time_remaining", leasetime_rem);
 
 
-			ni = neigh_macaddr_to_interface(e, e->linkaddr);
+			ni = neigh_interface_lookup(e, e->linkaddr);
 			if (ni)
 				blobmsg_add_string(&bb, "interface_type", (ni->mediatype == IF_MEDIA_WIFI ? "Wi-Fi" : "Ethernet"));
 			else

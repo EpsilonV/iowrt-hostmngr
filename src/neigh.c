@@ -1464,7 +1464,7 @@ int hostlist_flush(struct hostmngr_private *priv)
 	return 0;
 }
 
-struct node_interface *neigh_macaddr_to_interface(struct neigh_entry *e,
+struct node_interface *neigh_interface_lookup(struct neigh_entry *e,
 						   uint8_t *macaddr)
 {
 	struct node_interface *iface = NULL;
@@ -1485,7 +1485,7 @@ struct node_interface *niegh_add_interface(struct neigh_entry *e,
 {
         struct node_interface *iface = NULL;
 
-	iface = neigh_macaddr_to_interface(e, macaddr);
+	iface = neigh_interface_lookup(e, macaddr);
 	if (iface)
 		return iface;
 
