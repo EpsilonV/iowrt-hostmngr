@@ -1467,15 +1467,15 @@ int hostlist_flush(struct hostmngr_private *priv)
 struct node_interface *neigh_macaddr_to_interface(struct neigh_entry *e,
 						   uint8_t *macaddr)
 {
-        struct node_interface *iface = NULL;
+	struct node_interface *iface = NULL;
 
-        if (list_empty(&e->iflist))
-                return NULL;
+	if (list_empty(&e->iflist))
+		return NULL;
 
-        list_for_each_entry(iface, &e->iflist, list) {
-                if (!memcmp(iface->macaddr, macaddr, 6))
-                        return iface;
-        }
+	list_for_each_entry(iface, &e->iflist, list) {
+		if (!memcmp(iface->macaddr, macaddr, 6))
+			return iface;
+	}
 
-        return NULL;
+	return NULL;
 }
