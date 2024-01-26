@@ -218,5 +218,6 @@ void neigh_unlink_flowtable(void *priv, struct ip_address *ip4);
 
 struct node_interface *neigh_macaddr_to_interface(struct neigh_entry *e,
 						   uint8_t *macaddr);
-
+struct node_interface *niegh_add_interface(struct neigh_entry *e,
+					   uint8_t *macaddr);
 #endif /* NEIGH_H */

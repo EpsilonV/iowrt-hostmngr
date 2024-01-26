@@ -1479,3 +1479,24 @@ struct node_interface *neigh_macaddr_to_interface(struct neigh_entry *e,
 
 	return NULL;
 }
+
+struct node_interface *niegh_add_interface(struct neigh_entry *e,
+					   uint8_t *macaddr)
+{
+        struct node_interface *iface = NULL;
+
+	iface = neigh_macaddr_to_interface(e, macaddr);
+	if (iface)
+		return iface;
+
+	iface = calloc(1, sizeof(*iface));
+	if (!iface) {
+		err("%s: Error allocating node_interface "MACFMT"\n", __func__,
+		    MAC2STR(macaddr));
+		return NULL;
+	}
+
+	memcpy(iface->macaddr, macaddr, 6);
+	list_add(&iface->list, &e->iflist);
+	return iface;
+}

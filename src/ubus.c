@@ -248,12 +248,9 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 
 			n = neigh_lookup_by_aladdr(priv, node_aladdr);
 			if (n) {
-				new = calloc(1, sizeof(*new));
-				if (new) {
+				new = niegh_add_interface(n, if_macaddr);
+				if (new)
 					new->mediatype = ieee80211_str_to_mediatype(mediastr);
-					memcpy(new->macaddr, if_macaddr, 6);
-					list_add(&new->list, &n->iflist);
-				}
 			}
 
 			neigh_set_1905_slave(&priv->neigh_q, if_macaddr, node_aladdr, 1);
