@@ -192,22 +192,6 @@ static int hostmngr_handle_neigh_tbl_change(struct hostmngr_private *priv, bool 
 		return 0;
 	}
 
-	eh = neigh_history_lookup(&priv->neigh_q, macaddr);
-	if (eh && eh->type == NEIGH_TYPE_WIFI && eh->is1905 == false) {
-		struct neigh_entry *e;
-
-		e = neigh_lookup(&priv->neigh_q, macaddr);
-		if (!e) {
-			dbg("Skip enqueue WiFi neigh through neigh table change\n");
-			return 0;
-		}
-
-		if (e->event_pending && !ipaddr_is_zero(&e->ipv4) && strlen(e->hostname)) {
-			e->event_pending = 0;
-			hostmngr_host_event(priv, HOST_EVENT_CONNECT, e);
-		}
-	}
-
 	new = neigh_enqueue(&priv->neigh_q, macaddr, state, ifname,
 			    NEIGH_TYPE_UNKNOWN, ip, NEIGH_AGEOUT_DEFAULT, NULL);
 
@@ -225,6 +209,21 @@ static int hostmngr_handle_neigh_tbl_change(struct hostmngr_private *priv, bool 
 
 	}
 
+	eh = neigh_history_lookup(&priv->neigh_q, macaddr);
+	if (eh && eh->type == NEIGH_TYPE_WIFI && eh->is1905 == false) {
+		struct neigh_entry *e;
+
+		e = neigh_lookup(&priv->neigh_q, macaddr);
+		if (!e) {
+			dbg("Skip enqueue WiFi neigh through neigh table change\n");
+			return 0;
+		}
+
+		if (e->event_pending && !ipaddr_is_zero(&e->ipv4) && strlen(e->hostname)) {
+			e->event_pending = 0;
+			hostmngr_host_event(priv, HOST_EVENT_CONNECT, e);
+		}
+	}
 
 #if 0	//def NEIGH_DEBUG
 	if (priv->neigh_q.pending_cnt > 0) {

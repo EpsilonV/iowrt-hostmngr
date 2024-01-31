@@ -1046,6 +1046,18 @@ bool is_neigh_1905_slave(void *nq, uint8_t *macaddr)
 	return is1905_slave;
 }
 
+bool neigh_is_ip_known(struct neigh_entry *e, struct ip_address *ip)
+{
+	struct ip_address_entry *ipaddr = NULL;
+
+	list_for_each_entry(ipaddr, &e->iplist, list) {
+		if (ipaddr_equal(&ipaddr->ip, ip))
+			return true;
+	}
+
+	return false;
+}
+
 int neigh_is_wifi_type(void *priv, uint8_t *macaddr)
 {
 	struct hostmngr_private *p = (struct hostmngr_private *)priv;
@@ -1136,7 +1148,6 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 	e = neigh_lookup(nq, macaddr);
 	if (e) {
 		struct ip_address_entry *ipaddr;
-		bool ipknown = false;
 
 		dbg("[%jd.%jd] Neigh " MACFMT " changed. ifname = %s, IP-family = %s, state 0x%04x -> 0x%04x\n",
 		    (uintmax_t)tsp.tv_sec, (uintmax_t)tsp.tv_usec, MAC2STR(macaddr),
@@ -1189,23 +1200,7 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 		}
 
 		if (ip) {
-			/* can get overridden by dhcp lease entry */
-			if (ip->family == AF_INET) {
-				hostmngr_get_neigh_hostname(q, e->macaddr);
-
-				if (!ipaddr_equal(&e->ipv4, ip) && (e->ipv4_type_static || strlen(e->hostname))) {
-					memcpy(&e->ipv4, ip, sizeof(*ip));
-					e->event_pending = 0;
-					hostmngr_host_event(priv, HOST_EVENT_CONNECT, e);
-				}
-			}
-
-			list_for_each_entry(ipaddr, &e->iplist, list) {
-				if (ipaddr_equal(&ipaddr->ip, ip))
-					ipknown = true;
-			}
-
-			if (!ipknown) {
+			if (!neigh_is_ip_known(e, ip)) {
 				struct ip_address_entry *new;
 				char newip[64] = {0};
 
@@ -1255,7 +1250,6 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 	if (e) {
 		int idx = neigh_hash(macaddr);
 		struct ip_address_entry *ipaddr;
-		bool ipknown = false;
 
 
 		hlist_add_head(&e->hlist, &q->table[idx]);
@@ -1294,13 +1288,7 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 			if (ip->family == AF_INET)
 				memcpy(&e->ipv4, ip, sizeof(*ip));
 
-
-			list_for_each_entry(ipaddr, &e->iplist, list) {
-				if (ipaddr_equal(&ipaddr->ip, ip))
-					ipknown = true;
-			}
-
-			if (!ipknown) {
+			if (!neigh_is_ip_known(e, ip)) {
 				struct ip_address_entry *new;
 
 				dbg("Adding new ipaddress to entry " MACFMT"\n",

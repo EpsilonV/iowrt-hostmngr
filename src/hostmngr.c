@@ -457,6 +457,21 @@ void hostmngr_update_hostname_of_neighbors(struct hostmngr_private *priv,
 			e->leasetime = h->leasetime;
 			e->ipv4_type_dhcp = 1;
 
+			if (!neigh_is_ip_known(e, &e->ipv4)) {
+				struct ip_address_entry *new;
+				char newip[64] = {0};
+
+				inet_ntop(e->ipv4.family, &e->ipv4.addr, newip, sizeof(newip));
+				dbg("%s: Adding new ipaddress %s to entry " MACFMT"\n",
+					__func__, newip, MAC2STR(e->macaddr));
+
+				new = calloc(1, sizeof(*new));
+				if (new) {
+					memcpy(&new->ip, &e->ipv4, sizeof(e->ipv4));
+					list_add_tail(&new->list, &e->iplist);
+				}
+			}
+
 			ipn = neigh_ip_entry_lookup2(priv, &e->ipv4);
 			if (ipn) {
 				ipn->neigh = e;
@@ -506,6 +521,22 @@ int hostmngr_get_neigh_hostname(struct neigh_queue *q, uint8_t *macaddr)
 			e->leasetime = h->leasetime;
 			e->ipv4_type_dhcp = 1;
 			e->ipv4_type_static = 0;
+
+			if (!neigh_is_ip_known(e, &e->ipv4)) {
+				struct ip_address_entry *new;
+				char newip[64] = {0};
+
+				inet_ntop(e->ipv4.family, &e->ipv4.addr, newip, sizeof(newip));
+				dbg("%s: Adding new ipaddress %s to entry " MACFMT"\n",
+					__func__, newip, MAC2STR(e->macaddr));
+
+				new = calloc(1, sizeof(*new));
+				if (new) {
+					memcpy(&new->ip, &e->ipv4, sizeof(e->ipv4));
+					list_add_tail(&new->list, &e->iplist);
+				}
+			}
+
 
 			ipn = neigh_ip_entry_lookup2(priv, &e->ipv4);
 			if (ipn) {

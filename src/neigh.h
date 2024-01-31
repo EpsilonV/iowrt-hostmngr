@@ -196,6 +196,7 @@ int neigh_set_1905_linkaddr(void *nq, uint8_t *aladdr, uint8_t *linkaddr);
 bool is_neigh_1905(void *q, uint8_t *macaddr);
 bool is_neigh_1905_slave(void *q, uint8_t *macaddr);
 
+bool neigh_is_ip_known(struct neigh_entry *e, struct ip_address *ip);
 int neigh_is_wifi_type(void *priv, uint8_t *macaddr);
 
 struct neigh_entry *neigh_lookup(void *q, uint8_t *macaddr);
