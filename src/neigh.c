@@ -1126,7 +1126,7 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 	dbg("%s: priv = %p\n", __func__, priv);
 	getcurrtime(&tsp);
 
-	neigh_queue_print(q);
+	//neigh_queue_print(q);
 
 
 	e = neigh_lookup(nq, macaddr);
@@ -1378,7 +1378,7 @@ int neigh_dequeue(void *nq, uint8_t *macaddr, void **cookie)
 			container_of(q, struct hostmngr_private, neigh_q);
 	struct neigh_entry *e = NULL;
 
-	neigh_queue_print(nq);
+	//neigh_queue_print(nq);
 
 	e = neigh_lookup(nq, macaddr);
 	if (!e) {

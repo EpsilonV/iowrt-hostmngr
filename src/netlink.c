@@ -222,7 +222,7 @@ static int hostmngr_handle_neigh_tbl_change(struct hostmngr_private *priv, bool 
 	}
 
 
-#if 1	//def NEIGH_DEBUG
+#if 0	//def NEIGH_DEBUG
 	if (priv->neigh_q.pending_cnt > 0) {
 		neigh_queue_print(&priv->neigh_q);
 	}
@@ -642,7 +642,7 @@ int hostmngr_get_known_neighbors(struct hostmngr_private *priv, char *ifname)
 		hostmngr_update_neigh_brport(priv, ifname);
 	}
 
-#if 1	//def NEIGH_DEBUG
+#if 0	//def NEIGH_DEBUG
 	if (priv->neigh_q.pending_cnt > 0) {
 		neigh_queue_print(&priv->neigh_q);
 	}
