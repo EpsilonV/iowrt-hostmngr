@@ -24,6 +24,7 @@ OBJS =  lookup3_hash.o \
 	stats.o \
 	ubus.o \
 	hostmngr.o \
+	arping.o \
 	main.o
 
 ifneq (,$(findstring HAS_WIFI,$(CFLAGS)))
