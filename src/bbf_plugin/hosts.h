@@ -11,7 +11,8 @@
 #ifndef __HOSTS_H
 #define __HOSTS_H
 
-#include "libbbfdm-api/dmcommon.h"
+#include <libbbfdm-api/dmcommon.h>
+#include <libbbfdm-ubus/bbfdm-ubus.h>
 
 extern DMOBJ tDeviceObjs[];
 extern DMOBJ tHostsObj[];

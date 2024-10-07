@@ -55,6 +55,7 @@ mkdir -p /usr/include/libnfnetlink
 mkdir -p /usr/include/libmnl
 mkdir -p /usr/include/libnetfilter_conntrack
 mkdir -p /usr/include/libbbfdm-api
+mkdir -p /usr/include/libbbfdm-ubus
 
 exec_cmd wget https://www.netfilter.org/projects/libnfnetlink/files/libnfnetlink-1.0.2.tar.bz2
 exec_cmd bzip2 -d libnfnetlink-1.0.2.tar.bz2
@@ -101,5 +102,6 @@ exec_cmd cp -a src/.libs/libnetfilter_conntrack.so* /usr/lib/
 
 cd ../bbfdm
 exec_cmd cp -a libbbfdm-api/*.h /usr/include/libbbfdm-api/
+exec_cmd cp -a libbbfdm-ubus/bbfdm-ubus.h /usr/include/libbbfdm-ubus/
 
 ldconfig
