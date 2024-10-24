@@ -19,7 +19,7 @@ int interface_get_4addr_parent(const char *ifname, char *parent);
 #else
 static inline int is_wifi_interface(const char *ifname)
 {
-	return -1;
+	return 0;
 }
 
 static inline int is_ap_interface(const char *ifname)
