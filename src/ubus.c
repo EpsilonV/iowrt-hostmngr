@@ -1245,20 +1245,25 @@ static void hostmngr_wifi_sta_event_handler(struct hostmngr_private *p,
 	del = !strcmp(event, "disconnected");
 
 	if (add || del) {
-		struct blob_attr *data[1];
-		static const struct blobmsg_policy data_attr[1] = {
+		struct blob_attr *data[2];
+		static const struct blobmsg_policy data_attr[2] = {
 			[0] = { .name = "macaddr", .type = BLOBMSG_TYPE_STRING },
+			[1] = { .name = "mlo_macaddr", .type = BLOBMSG_TYPE_STRING },
 		};
-		char macstr[18] = {0};
+		uint8_t mlo_macaddr[6] = {0};
 		uint8_t macaddr[6] = {0};
+		char *macstr;
 
-		blobmsg_parse(data_attr, 1, data, blobmsg_data(tb[2]),
+		blobmsg_parse(data_attr, 2, data, blobmsg_data(tb[2]),
 			      blobmsg_data_len(tb[2]));
 
 		if (!data[0])
 			return;
 
-		strncpy(macstr, blobmsg_data(data[0]), sizeof(macstr) - 1);
+		if (data[1])
+			macstr = blobmsg_data(data[1]);
+		else
+			macstr = blobmsg_data(data[0]);
 		if (!hwaddr_aton(macstr, macaddr))
 			return;
 
