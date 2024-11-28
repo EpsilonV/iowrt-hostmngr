@@ -11,8 +11,6 @@
 #include "hosts.h"
 
 static char *AccessPolicy[] = {"Allow", "Deny", NULL};
-static char *Day[] = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", NULL};
-static char *StartTime[] = {"^$", "^([01][0-9]|2[0-3]):[0-5][0-9]$", NULL};
 
 static void hosts_cb(struct ubus_context *ctx, struct ubus_event_handler *ev,
 				const char *type, struct blob_attr *msg)
@@ -128,26 +126,6 @@ static int browseHostsAccessControlInst(struct dmctx *dmctx, DMNODE *parent_node
 
 }
 
-static int browseHostsAccessControlScheduleInst(struct dmctx *dmctx, DMNODE *parent_node, void *prev_data, char *prev_instance)
-{
-	struct uci_section *ac_s = ((struct dm_data *)prev_data)->config_section;
-	struct dm_data *curr_data = NULL;
-	LIST_HEAD(dup_list);
-	char *inst = NULL;
-
-	synchronize_specific_config_sections_with_dmmap_eq("hosts", "ac_schedule", "dmmap_hosts", "dm_parent", section_name(ac_s), &dup_list);
-	list_for_each_entry(curr_data, &dup_list, list) {
-
-		inst = handle_instance(dmctx, parent_node, curr_data->dmmap_section, "schedule_instance", "schedule_alias");
-
-		if (DM_LINK_INST_OBJ(dmctx, parent_node, (void *)curr_data, inst) == DM_STOP)
-			break;
-	}
-	free_dmmap_config_dup_list(&dup_list);
-	return 0;
-
-}
-
 /*************************************************************
 * ADD & DEL OBJ
 **************************************************************/
@@ -171,20 +149,10 @@ static int addObjHostsAccessControl(char *refparam, struct dmctx *ctx, void *dat
 
 static int delObjHostsAccessControl(char *refparam, struct dmctx *ctx, void *data, char *instance, unsigned char del_action)
 {
-	struct uci_section *s = NULL, *dmmap_section = NULL, *stmp = NULL;
+	struct uci_section *s = NULL, *stmp = NULL;
 
 	switch (del_action) {
 		case DEL_INST:
-			// AccessControl Schedule section
-			uci_foreach_option_eq_safe("hosts", "ac_schedule", "dm_parent", section_name(((struct dm_data *)data)->config_section), stmp, s) {
-
-				// dmmap AccessControl Schedule section
-				get_dmmap_section_of_config_section("dmmap_hosts", "ac_schedule", section_name(s), &dmmap_section);
-				dmuci_delete_by_section(dmmap_section, NULL, NULL);
-
-				dmuci_delete_by_section(s, NULL, NULL);
-			}
-
 			// AccessControl section
 			dmuci_delete_by_section(((struct dm_data *)data)->config_section, NULL, NULL);
 
@@ -200,63 +168,6 @@ static int delObjHostsAccessControl(char *refparam, struct dmctx *ctx, void *dat
 
 			// dmmap AccessControl section
 			uci_path_foreach_sections_safe(bbfdm, "dmmap_hosts", "access_control", stmp, s) {
-				dmuci_delete_by_section(s, NULL, NULL);
-			}
-
-			// AccessControl Schedule section
-			uci_foreach_sections_safe("hosts", "ac_schedule", stmp, s) {
-				dmuci_delete_by_section(s, NULL, NULL);
-			}
-
-			// dmmap AccessControl Schedule section
-			uci_path_foreach_sections_safe(bbfdm, "dmmap_hosts", "ac_schedule", stmp, s) {
-				dmuci_delete_by_section(s, NULL, NULL);
-			}
-
-			break;
-	}
-	return 0;
-}
-
-static int addObjHostsAccessControlSchedule(char *refparam, struct dmctx *ctx, void *data, char **instance)
-{
-	struct uci_section *ac_s = ((struct dm_data *)data)->config_section;
-	struct uci_section *ac_schedule_s = NULL, *dmmap_s = NULL;
-	char ac_schedule_name[32] = {0};
-
-	snprintf(ac_schedule_name, sizeof(ac_schedule_name), "%s_s_%s", section_name(ac_s), *instance);
-
-	dmuci_add_section("hosts", "ac_schedule", &ac_schedule_s);
-	dmuci_rename_section_by_section(ac_schedule_s, ac_schedule_name);
-	dmuci_set_value_by_section(ac_schedule_s, "dm_parent", section_name(ac_s));
-	dmuci_set_value_by_section(ac_schedule_s, "enable", "0");
-
-	dmuci_add_section_bbfdm("dmmap_hosts", "ac_schedule", &dmmap_s);
-	dmuci_set_value_by_section(dmmap_s, "section_name", section_name(ac_schedule_s));
-	dmuci_set_value_by_section(dmmap_s, "schedule_instance", *instance);
-	return 0;
-
-}
-
-static int delObjHostsAccessControlSchedule(char *refparam, struct dmctx *ctx, void *data, char *instance, unsigned char del_action)
-{
-	struct uci_section *ac_s = NULL, *s = NULL, *stmp = NULL;
-
-	switch (del_action) {
-		case DEL_INST:
-			dmuci_delete_by_section(((struct dm_data *)data)->config_section, NULL, NULL);
-			dmuci_delete_by_section(((struct dm_data *)data)->dmmap_section, NULL, NULL);
-			break;
-		case DEL_ALL:
-			ac_s = ((struct dm_data *)data)->config_section;
-
-			// AccessControl Schedule section
-			uci_foreach_option_eq_safe("hosts", "ac_schedule", "dm_parent", section_name(ac_s), stmp, s) {
-				struct uci_section *dmmap_section = NULL;
-
-				get_dmmap_section_of_config_section("dmmap_hosts", "ac_schedule", section_name(s), &dmmap_section);
-				dmuci_delete_by_section(dmmap_section, NULL, NULL);
-
 				dmuci_delete_by_section(s, NULL, NULL);
 			}
 
@@ -550,132 +461,106 @@ static int set_HostsAccessControl_AccessPolicy(char *refparam, struct dmctx *ctx
 	return 0;
 }
 
-static int get_HostsAccessControl_ScheduleNumberOfEntries(char *refparam, struct dmctx *ctx, void *data, char *instance, char **value)
+static int get_HostsAccessControl_ScheduleRef(char *refparam, struct dmctx *ctx, void *data, char *instance, char **value)
 {
-	int cnt = get_number_of_entries(ctx, data, instance, browseHostsAccessControlScheduleInst);
-	dmasprintf(value, "%d", cnt);
+	struct uci_list *val = NULL;
+	struct uci_section *s = NULL;
+	char *schedule_alias = NULL;
+
+	dmuci_get_value_by_section_list(((struct dm_data *)data)->config_section, "access_control_schedule", &val);
+
+	if (val) {
+		struct uci_element *e = NULL;
+		char lbuf[1024] = {0};
+		char s_ref[1024] = {0};
+
+		uci_foreach_element(val, e) {
+			if (!e->name) {
+				continue;
+			}
+			uci_path_foreach_option_eq(bbfdm, "dmmap_schedules", "schedule", "section_name", e->name, s) {
+				dmuci_get_value_by_section_string(s, "schedule_alias", &schedule_alias);
+			}
+
+			if (schedule_alias != NULL) {
+				bbfdm_get_references(ctx, MATCH_ALL, "Device.Schedules.Schedule.", "Alias", schedule_alias, lbuf, sizeof(lbuf));
+				strncat(s_ref, lbuf, sizeof(s_ref) - strlen(s_ref) - 1);
+				strncat(s_ref, ",", sizeof(s_ref) - strlen(s_ref) - 1);
+
+			}
+		}
+		// Remove the trailing , if needed
+		size_t len = strlen(s_ref);
+		if (len > 0 && s_ref[len - 1] == ',') {
+			s_ref[len - 1] = '\0';
+		}
+		*value = dmstrdup(s_ref);
+	}
+
 	return 0;
 }
 
-static int get_HostsAccessControlSchedule_Alias(char *refparam, struct dmctx *ctx, void *data, char *instance, char **value)
+static int set_HostsAccessControl_ScheduleRef(char *refparam, struct dmctx *ctx, void *data, char *instance, char *value, int action)
 {
-	return bbf_get_alias(ctx, ((struct dm_data *)data)->dmmap_section, "schedule_alias", instance, value);
-}
-
-static int set_HostsAccessControlSchedule_Alias(char *refparam, struct dmctx *ctx, void *data, char *instance, char *value, int action)
-{
-	return bbf_set_alias(ctx, ((struct dm_data *)data)->dmmap_section, "schedule_alias", instance, value);
-}
-
-static int get_HostsAccessControlSchedule_Enable(char *refparam, struct dmctx *ctx, void *data, char *instance, char **value)
-{
-	*value = dmuci_get_value_by_section_fallback_def(((struct dm_data *)data)->config_section, "enable", "0");
-	return 0;
-}
-
-static int set_HostsAccessControlSchedule_Enable(char *refparam, struct dmctx *ctx, void *data, char *instance, char *value, int action)
-{
-	bool b;
+	char *allowed_obj[] = {
+		"Device.Schedules.Schedule.",
+		NULL
+	};
+	size_t length, i;
+	char **arr;
+	struct dm_reference reference = {0};
 
 	switch (action)	{
 		case VALUECHECK:
-			if (bbfdm_validate_boolean(ctx, value))
-				return FAULT_9007;
-			break;
-		case VALUESET:
-			string_to_bool(value, &b);
-			dmuci_set_value_by_section(((struct dm_data *)data)->config_section, "enable", b ? "1" : "0");
-			break;
-	}
-	return 0;
-}
-
-static int get_HostsAccessControlSchedule_Day(char *refparam, struct dmctx *ctx, void *data, char *instance, char **value)
-{
-	struct uci_list *days_list = NULL;
-	char buf[64] = {0};
-
-	dmuci_get_value_by_section_list(((struct dm_data *)data)->config_section, "day", &days_list);
-
-	if (days_list != NULL) {
-		struct uci_element *e = NULL;
-		unsigned pos = 0;
-
-		buf[0] = 0;
-		uci_foreach_element(days_list, e) {
-
-			if (sizeof(buf) - pos < DM_STRLEN(e->name))
+			if (DM_STRLEN(value) == 0)
 				break;
 
-			pos += snprintf(&buf[pos], sizeof(buf) - pos, "%s,", e->name);
-		}
-
-		if (pos)
-			buf[pos - 1] = 0;
-	}
-
-	*value = (buf[0] != '\0') ? dmstrdup(buf) : "";
-	return 0;
-}
-
-static int set_HostsAccessControlSchedule_Day(char *refparam, struct dmctx *ctx, void *data, char *instance, char *value, int action)
-{
-	char *pch = NULL, *spch = NULL;
-	char value_buf[64] = {0};
-
-	DM_STRNCPY(value_buf, value, sizeof(value_buf));
-
-	switch (action)	{
-		case VALUECHECK:
-			if (bbfdm_validate_string_list(ctx, value, -1, -1, -1, -1, -1, Day, NULL))
+			if (bbfdm_validate_string_list(ctx, value, -1, -1, -1, -1, -1, NULL, NULL))
 				return FAULT_9007;
+
+			arr = strsplit(value, ",", &length);
+			for (i = 0; i < length; i++) {
+				memset(&reference, 0 , sizeof(struct dm_reference));
+				bbfdm_get_reference_linker(ctx, arr[i], &reference);
+
+				if (DM_STRLEN(reference.path) == 0)
+					continue;
+
+				if (dm_validate_allowed_objects(ctx, &reference, allowed_obj))
+					return FAULT_9007;
+			}
+
 			break;
 		case VALUESET:
-			dmuci_set_value_by_section(((struct dm_data *)data)->config_section, "day", "");
-			for (pch = strtok_r(value_buf, ",", &spch); pch != NULL; pch = strtok_r(NULL, ",", &spch))
-				dmuci_add_list_value_by_section(((struct dm_data *)data)->config_section, "day", pch);
+			dmuci_set_value_by_section(((struct dm_data *)data)->config_section, "access_control_schedule", "");
+			if (DM_STRLEN(value) == 0)
+				break;
+
+			arr = strsplit(value, ",", &length);
+			for (i = 0; i < length; i++) {
+				memset(&reference, 0 , sizeof(struct dm_reference));
+				bbfdm_get_reference_linker(ctx, arr[i], &reference);
+
+				if (DM_STRLEN(reference.path) == 0 || DM_STRLEN(reference.value) == 0)
+					continue;
+
+				// the following logic is necessary since we want to
+				// avoid refering to schedule_alias which only exists
+				// in dmmap_schedules from hosts uci file. So, we are
+				// extracting the section name to populate the uci
+				struct uci_section *s = NULL;
+				char *section_name = NULL;
+				uci_path_foreach_option_eq(bbfdm, "dmmap_schedules", "schedule", "schedule_alias", reference.value, s) {
+					dmuci_get_value_by_section_string(s, "section_name", &section_name);
+					if (section_name == NULL)
+						continue;
+					dmuci_add_list_value_by_section(((struct dm_data *)data)->config_section, "access_control_schedule", section_name);
+				}
+			}
+
 			break;
 	}
-	return 0;
-}
 
-static int get_HostsAccessControlSchedule_StartTime(char *refparam, struct dmctx *ctx, void *data, char *instance, char **value)
-{
-	dmuci_get_value_by_section_string(((struct dm_data *)data)->config_section, "start_time", value);
-	return 0;
-}
-
-static int set_HostsAccessControlSchedule_StartTime(char *refparam, struct dmctx *ctx, void *data, char *instance, char *value, int action)
-{
-	switch (action)	{
-		case VALUECHECK:
-			if (bbfdm_validate_string(ctx, value, -1, 5, NULL, StartTime))
-				return FAULT_9007;
-			break;
-		case VALUESET:
-			dmuci_set_value_by_section(((struct dm_data *)data)->config_section, "start_time", value);
-			break;
-	}
-	return 0;
-}
-
-static int get_HostsAccessControlSchedule_Duration(char *refparam, struct dmctx *ctx, void *data, char *instance, char **value)
-{
-	dmuci_get_value_by_section_string(((struct dm_data *)data)->config_section, "duration", value);
-	return 0;
-}
-
-static int set_HostsAccessControlSchedule_Duration(char *refparam, struct dmctx *ctx, void *data, char *instance, char *value, int action)
-{
-	switch (action)	{
-		case VALUECHECK:
-			if (bbfdm_validate_unsignedInt(ctx, value, RANGE_ARGS{{"1",NULL}}, 1))
-				return FAULT_9007;
-			break;
-		case VALUESET:
-			dmuci_set_value_by_section(((struct dm_data *)data)->config_section, "duration", value);
-			break;
-	}
 	return 0;
 }
 
@@ -693,7 +578,7 @@ DMOBJ tDeviceObjs[] = {
 DMOBJ tHostsObj[] = {
 /* OBJ, permission, addobj, delobj, checkdep, browseinstobj, nextdynamicobj, dynamicleaf, nextobj, leaf, linker, bbfdm_type, uniqueKeys, version*/
 {"Host", &DMREAD, NULL, NULL, NULL, browseHostsHostInst, NULL, NULL, tHostsHostObj, tHostsHostParams, NULL, BBFDM_BOTH, NULL},
-{"AccessControl", &DMWRITE, addObjHostsAccessControl, delObjHostsAccessControl, NULL, browseHostsAccessControlInst, NULL, NULL, tHostsAccessControlObj, tHostsAccessControlParams, NULL, BBFDM_BOTH, NULL},
+{"AccessControl", &DMWRITE, addObjHostsAccessControl, delObjHostsAccessControl, NULL, browseHostsAccessControlInst, NULL, NULL, NULL, tHostsAccessControlParams, NULL, BBFDM_BOTH, NULL},
 {0}
 };
 
@@ -754,13 +639,6 @@ DMLEAF tHostsHostWANStatsParams[] = {
 {0}
 };
 
-/* *** Device.Hosts.AccessControl.{i}. *** */
-DMOBJ tHostsAccessControlObj[] = {
-/* OBJ, permission, addobj, delobj, checkdep, browseinstobj, nextdynamicobj, dynamicleaf, nextobj, leaf, linker, bbfdm_type, uniqueKeys, version*/
-{"Schedule", &DMWRITE, addObjHostsAccessControlSchedule, delObjHostsAccessControlSchedule, NULL, browseHostsAccessControlScheduleInst, NULL, NULL, NULL, tHostsAccessControlScheduleParams, NULL, BBFDM_BOTH, NULL},
-{0}
-};
-
 DMLEAF tHostsAccessControlParams[] = {
 /* PARAM, permission, type, getvalue, setvalue, bbfdm_type, version*/
 {"Alias", &DMWRITE, DMT_STRING, get_HostsAccessControl_Alias, set_HostsAccessControl_Alias, BBFDM_BOTH, DM_FLAG_UNIQUE},
@@ -768,17 +646,7 @@ DMLEAF tHostsAccessControlParams[] = {
 {"HostName", &DMWRITE, DMT_STRING, get_HostsAccessControl_HostName, set_HostsAccessControl_HostName, BBFDM_BOTH},
 {"Enable", &DMWRITE, DMT_BOOL, get_HostsAccessControl_Enable, set_HostsAccessControl_Enable, BBFDM_BOTH},
 {"AccessPolicy", &DMWRITE, DMT_STRING, get_HostsAccessControl_AccessPolicy, set_HostsAccessControl_AccessPolicy, BBFDM_BOTH},
-{"ScheduleNumberOfEntries", &DMREAD, DMT_UNINT, get_HostsAccessControl_ScheduleNumberOfEntries, NULL, BBFDM_BOTH},
+{"ScheduleRef", &DMWRITE, DMT_STRING, get_HostsAccessControl_ScheduleRef, set_HostsAccessControl_ScheduleRef, BBFDM_BOTH, DM_FLAG_REFERENCE},
 {0}
 };
 
-/* *** Device.Hosts.AccessControl.{i}.Schedule.{i}. *** */
-DMLEAF tHostsAccessControlScheduleParams[] = {
-/* PARAM, permission, type, getvalue, setvalue, bbfdm_type, version*/
-{"Alias", &DMWRITE, DMT_STRING, get_HostsAccessControlSchedule_Alias, set_HostsAccessControlSchedule_Alias, BBFDM_BOTH, DM_FLAG_UNIQUE},
-{"Enable", &DMWRITE, DMT_BOOL, get_HostsAccessControlSchedule_Enable, set_HostsAccessControlSchedule_Enable, BBFDM_BOTH},
-{"Day", &DMWRITE, DMT_STRING, get_HostsAccessControlSchedule_Day, set_HostsAccessControlSchedule_Day, BBFDM_BOTH},
-{"StartTime", &DMWRITE, DMT_STRING, get_HostsAccessControlSchedule_StartTime, set_HostsAccessControlSchedule_StartTime, BBFDM_BOTH},
-{"Duration", &DMWRITE, DMT_UNINT, get_HostsAccessControlSchedule_Duration, set_HostsAccessControlSchedule_Duration, BBFDM_BOTH},
-{0}
-};
