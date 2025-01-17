@@ -98,6 +98,12 @@ static int set_HostsHost_name(char *refparam, struct dmctx *ctx, void *prev_data
 	return 0;
 }
 
+static int get_HostsHost_activeconnections(char *refparam, struct dmctx *ctx, void *prev_data, char *instance, char **value)
+{
+	*value = dmjson_get_value(((struct dm_data *)prev_data)->json_object, 1, "active_connections");
+	return 0;
+}
+
 /**********************************************************************************************************************************
 *                                            OBJ & PARAM DEFINITION
 ***********************************************************************************************************************************/
@@ -106,6 +112,7 @@ DMLEAF tHostsHostParamsExtn[] = {
 /* PARAM, permission, type, getvalue, setvalue, bbfdm_type, version*/
 {CUSTOM_PREFIX"IsIEEE1905", &DMREAD, DMT_BOOL, get_HostsHost_isieee1905, NULL, BBFDM_BOTH},
 {CUSTOM_PREFIX"IEEE1905ID", &DMREAD, DMT_STRING, get_HostsHost_ieee1905id, NULL, BBFDM_BOTH},
+{CUSTOM_PREFIX"ActiveIPConnections", &DMREAD, DMT_INT, get_HostsHost_activeconnections, NULL, BBFDM_BOTH},
 {CUSTOM_PREFIX"Type", &DMWRITE, DMT_STRING, get_HostsHost_type, set_HostsHost_type, BBFDM_BOTH},
 {CUSTOM_PREFIX"Name", &DMWRITE, DMT_STRING, get_HostsHost_name, set_HostsHost_name, BBFDM_BOTH},
 {0}
