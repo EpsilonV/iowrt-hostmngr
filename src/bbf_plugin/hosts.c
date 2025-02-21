@@ -8,37 +8,14 @@
  *	Author: Amin Ben Romdhane <amin.benromdhane@iopsys.eu>
  */
 
-#include "hosts.h"
+#include "../bbf_plugin/hosts.h"
 
 static char *AccessPolicy[] = {"Allow", "Deny", NULL};
-
-static void hosts_cb(struct ubus_context *ctx, struct ubus_event_handler *ev,
-				const char *type, struct blob_attr *msg)
-{
-	BBF_INFO("Config updated, Scheduling instance refresh timers for (Device.Hosts.) Object");
-
-	bbfdm_schedule_instance_refresh_timer(ctx, 2);
-}
-
-static struct ubus_event_handler hosts_handler = { .cb = hosts_cb };
-
-static int init_host_module(void *data)
-{
-	struct bbfdm_context *bbfdm_ctx = (struct bbfdm_context *)data;
-	if (!bbfdm_ctx) {
-		BBF_ERR("bbfdm_ctx is NULL!!!!!!");
-		return -1;
-	}
-
-	ubus_register_event_handler(&bbfdm_ctx->ubus_ctx, &hosts_handler, "host");
-
-	return 0;
-}
 
 /* ********** DynamicObj ********** */
 DM_MAP_OBJ tDynamicObj[] = {
 /* parentobj, nextobject, parameter */
-{"Device.", tDeviceObjs, NULL, init_host_module, NULL},
+{"Device.", tDeviceObjs, NULL},
 {0}
 };
 
