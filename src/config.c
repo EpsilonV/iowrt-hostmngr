@@ -241,6 +241,71 @@ int hostmngr_config_defaults(struct hostmngr_config *cfg)
 	return 0;
 }
 
+int ap_get_mld_ifname(char *ifname, char *mld_ifname)
+{
+	enum {
+		W_IFNAME,
+		W_MLD,
+		NUM_POLICIES
+	};
+	const struct uci_parse_option opts[] = {
+		{ .name = "ifname", .type = UCI_TYPE_STRING },
+		{ .name = "mld", .type = UCI_TYPE_STRING }
+	};
+	struct uci_option *tb[NUM_POLICIES];
+	struct uci_context *ctx;
+	struct uci_package *pkg;
+	struct uci_element *e;
+	int ret = -1;
+
+	ctx = uci_alloc_context();
+	if (!ctx)
+		return ret;
+
+	if (uci_load(ctx, "wireless", &pkg)) {
+		uci_free_context(ctx);
+		return ret;
+	}
+
+	uci_foreach_element(&pkg->sections, e) {
+		struct uci_section *s = uci_to_section(e);
+		struct uci_ptr ptr;
+
+		if (strcmp(s->type, "wifi-iface"))
+			continue;
+
+		uci_parse_section(s, opts, NUM_POLICIES, tb);
+
+		if (!tb[W_IFNAME])
+			continue;
+
+		if (strncmp(ifname, tb[W_IFNAME]->v.string, 16))
+			continue;
+
+		if (!tb[W_MLD])
+			break;
+
+		/* lookup mld ifname in wifi-mld section directly */
+		ptr.package = "wireless";
+		ptr.section = tb[W_MLD]->v.string;
+		ptr.option = "ifname";
+		ptr.target = UCI_TYPE_OPTION;
+
+		ret = uci_lookup_ptr(ctx, &ptr, NULL, false);
+		if (ret != UCI_OK ||!(ptr.flags & UCI_LOOKUP_DONE))
+			break;
+
+		if (!(ptr.flags & UCI_LOOKUP_COMPLETE))
+			break;
+
+		strncpy(mld_ifname, ptr.o->v.string, 16);
+	}
+
+	uci_unload(ctx, pkg);
+	uci_free_context(ctx);
+	return ret;
+}
+
 int hostmngr_dump_config(struct hostmngr_config *cfg)
 {
 	char *s, *ifnames = NULL;

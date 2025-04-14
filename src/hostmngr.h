@@ -192,11 +192,14 @@ int hostmngr_reconfig(struct hostmngr_config *cfg, const char *path, const char 
 void hostmngr_config_free(struct hostmngr_config *cfg);
 int hostmngr_config_add_zone(struct hostmngr_config *cfg, const char *ifname);
 
+int ap_get_mld_ifname(char *ifname, char *mld_ifname);
 
 struct local_interface {
 	char ifname[16];
 	int ifindex;
 	uint8_t macaddr[6];
+	char mld_ifname[16];
+	bool is_affiliated_ap;
 	uint32_t ifflags;
 	uint8_t operstate;
 	bool is_bridge;

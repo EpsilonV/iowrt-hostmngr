@@ -1069,10 +1069,14 @@ int neigh_is_wifi_type(void *priv, uint8_t *macaddr)
 
 	list_for_each_entry(iface, &p->iflist, list) {
 		if (iface->is_ap) {
+			char *ifname = iface->ifname;
 			uint8_t stas[6*128] = {0};
 			int num = 128;
 			int ret;
 			int i;
+
+			if (iface->is_affiliated_ap && strlen(iface->mld_ifname))
+				ifname = iface->mld_ifname;
 
 			ret = ap_get_assoclist(iface->ifname, stas, &num);
 			if (ret)
@@ -1092,12 +1096,16 @@ int neigh_is_wifi_type(void *priv, uint8_t *macaddr)
 void hostmngr_get_wifi_stations(struct hostmngr_private *priv,
 				struct local_interface *iface)
 {
+	char *ifname = iface->ifname;
 	uint8_t stas[6*128] = {0};
 	int num = 128;
 	int ret;
 	int i;
 
-	ret = ap_get_assoclist(iface->ifname, stas, &num);
+	if (iface->is_affiliated_ap && strlen(iface->mld_ifname))
+		ifname = iface->mld_ifname;
+
+	ret = ap_get_assoclist(ifname, stas, &num);
 	if (ret)
 		return;
 

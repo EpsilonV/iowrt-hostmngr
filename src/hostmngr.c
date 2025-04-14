@@ -95,8 +95,13 @@ struct local_interface *hostmngr_alloc_interface(const char *ifname)
 	if (strncmp(iface->ifname, "lo", 2)) {
 		if (is_wifi_interface(iface->ifname)) {
 			iface->mediatype = IF_MEDIA_WIFI;
-			if (is_ap_interface(iface->ifname))
+			if (is_ap_interface(iface->ifname)) {
 				iface->is_ap = true;
+				iface->is_affiliated_ap = is_affiliated_ap(iface->ifname);
+				if (iface->is_affiliated_ap)
+					ap_get_mld_ifname(iface->ifname, iface->mld_ifname);
+
+			}
 		} else {
 			iface->mediatype = IF_MEDIA_ETH;
 		}
@@ -166,8 +171,12 @@ void enum_interfaces_cb(struct nl_object *obj, void *arg)
 	if (strncmp(iface->ifname, "lo", 2)) {
 		if (is_wifi_interface(iface->ifname)) {
 			iface->mediatype = IF_MEDIA_WIFI;
-			if (is_ap_interface(iface->ifname))
+			if (is_ap_interface(iface->ifname)) {
 				iface->is_ap = true;
+				iface->is_affiliated_ap = is_affiliated_ap(iface->ifname);
+				if (iface->is_affiliated_ap)
+					ap_get_mld_ifname(iface->ifname, iface->mld_ifname);
+			}
 		} else {
 			iface->mediatype = IF_MEDIA_ETH;
 		}

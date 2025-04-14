@@ -58,6 +58,22 @@ int interface_get_4addr_parent(const char *ifname, char *parent)
 	return wifi_get_4addr_parent(ifname, parent);
 }
 
+
+int is_affiliated_ap(const char *ifname)
+{
+	struct wifi_ap ap = {0};
+	int ret;
+
+	ret = wifi_ap_info(ifname, &ap);
+	if (ret)
+		return false;
+
+	if (ap.bss.mlo_link_id == -1 || hwaddr_is_zero(ap.bss.mld_macaddr))
+		return false;
+
+	return true;
+}
+
 int is_wifi_interface(const char *ifname)
 {
 	char parent[16] = {0};
