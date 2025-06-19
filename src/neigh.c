@@ -1078,7 +1078,7 @@ int neigh_is_wifi_type(void *priv, uint8_t *macaddr)
 			if (iface->is_affiliated_ap && strlen(iface->mld_ifname))
 				ifname = iface->mld_ifname;
 
-			ret = ap_get_assoclist(iface->ifname, stas, &num);
+			ret = ap_get_assoclist(ifname, stas, &num);
 			if (ret)
 				continue;
 
