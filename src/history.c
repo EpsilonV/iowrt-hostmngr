@@ -326,7 +326,7 @@ int hosts_load_from_json_file(void *priv, const char *file)
 			dbg("macstr = '%s' (" MACFMT ")\n", macstr, MAC2STR(macaddr));
 		}
 
-		hostlist_add_entry(priv, macaddr);
+		hostlist_add_entry(priv, macaddr, true);
 	}
 
 	json_object_put(jo);

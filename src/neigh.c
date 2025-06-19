@@ -1268,7 +1268,7 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 		if (if_isbridge(ifname))
 			hostmngr_update_neigh_brport(priv, ifname);
 
-		hostlist_add_entry(priv, macaddr);
+		hostlist_add_entry(priv, macaddr, false);
 
 		/* reduce timeout of non-reachable entry for quick probing */
 		if (state != NEIGH_STATE_REACHABLE) {
@@ -1422,7 +1422,7 @@ int neigh_dequeue(void *nq, uint8_t *macaddr, void **cookie)
 	return 0;
 }
 
-int hostlist_add_entry(struct hostmngr_private *priv, uint8_t *macaddr)
+int hostlist_add_entry(struct hostmngr_private *priv, uint8_t *macaddr, bool from_history)
 {
 	struct host_macaddr_entry *h;
 
@@ -1430,8 +1430,10 @@ int hostlist_add_entry(struct hostmngr_private *priv, uint8_t *macaddr)
 		return -1;
 
 	list_for_each_entry(h, &priv->hostlist, list) {
-		if (hwaddr_equal(h->macaddr, macaddr))
+		if (hwaddr_equal(h->macaddr, macaddr) && !from_history) {
+			h->reconnect_cnt++;
 			return 0;
+		}
 	}
 
 	h = calloc(1, sizeof(*h));
@@ -1439,6 +1441,7 @@ int hostlist_add_entry(struct hostmngr_private *priv, uint8_t *macaddr)
 		return -1;
 
 	memcpy(h->macaddr, macaddr, 6);
+	h->reconnect_cnt = from_history ? 0 : 1;
 	list_add_tail(&h->list, &priv->hostlist);
 	priv->num_hosts++;
 

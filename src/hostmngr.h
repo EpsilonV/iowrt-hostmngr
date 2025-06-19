@@ -273,6 +273,7 @@ struct hostmngr_datamodel {
 
 struct host_macaddr_entry {
 	uint8_t macaddr[6];
+	uint32_t reconnect_cnt;
 	struct list_head list;
 };
 
@@ -367,7 +368,7 @@ int neigh_history_enqueue(void *priv, struct neigh_entry *e, uint32_t timeout);
 int neigh_history_load_from_json_file(void *priv, const char *file);
 int neigh_history_store_to_json_file(void *priv, const char *file);
 
-int hostlist_add_entry(struct hostmngr_private *priv, uint8_t *macaddr);
+int hostlist_add_entry(struct hostmngr_private *priv, uint8_t *macaddr, bool from_history);
 int hostlist_del_entry(struct hostmngr_private *priv, uint8_t *macaddr);
 int hostlist_flush(struct hostmngr_private *priv);
 
