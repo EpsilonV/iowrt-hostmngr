@@ -37,6 +37,17 @@
 					"description": "Indicates the number of currently active IP connections associated with this host.",
 					"datatype": "unsignedInt"
 				},
+				"{BBF_VENDOR_PREFIX}ReconnectCount": {
+					"type": "unsignedInt",
+					"read": true,
+					"write": false,
+					"protocols": [
+						"cwmp",
+						"usp"
+					],
+					"description": "Indicates the number of times this host gets re-connected",
+					"datatype": "unsignedInt"
+				},
 				"{BBF_VENDOR_PREFIX}IEEE1905ID": {
 					"type": "string",
 					"read": true,
