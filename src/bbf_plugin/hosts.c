@@ -201,14 +201,28 @@ static int get_HostsHost_DHCPClient(char *refparam, struct dmctx *ctx, void *dat
 
 static int get_HostsHost_AssociatedDevice(char *refparam, struct dmctx *ctx, void *data, char *instance, char **value)
 {
-	char buf[4096] = {0};
+	char *type = dmjson_get_value(((struct dm_data *)data)->json_object, 1, "interface_type");
 
-	char *linker = dmjson_get_value(((struct dm_data *)data)->json_object, 1, "macaddr");
+	if (DM_LSTRCMP(type, "Wi-Fi") == 0) {
+		char buf[4096] = {0};
 
-	bbfdm_get_references(ctx, MATCH_FIRST, "Device.WiFi.AccessPoint.*.AssociatedDevice.", "MACAddress", linker, buf, sizeof(buf));
-	bbfdm_get_references(ctx, MATCH_FIRST, "Device.WiFi.DataElements.Network.Device.*.APMLD.*.STAMLD.", "MLDMACAddress", linker, buf, sizeof(buf));
+		char *link_macaddr = dmjson_get_value(((struct dm_data *)data)->json_object, 1, "link_macaddr");
+		bool is1905 = dmuci_string_to_boolean(dmjson_get_value(((struct dm_data *)data)->json_object, 1, "is1905"));
 
-	*value = dmstrdup(buf);
+		if (is1905 && DM_STRLEN(link_macaddr)) {
+			bbfdm_get_references(ctx, MATCH_FIRST, "Device.WiFi.DataElements.Network.Device.*.Radio.*.BSS.*.STA.", "MACAddress", link_macaddr, buf, sizeof(buf));
+		} else {
+			char *macaddr = dmjson_get_value(((struct dm_data *)data)->json_object, 1, "macaddr");
+
+			bbfdm_get_references(ctx, MATCH_FIRST, "Device.WiFi.AccessPoint.*.AssociatedDevice.", "MACAddress", macaddr, buf, sizeof(buf));
+			bbfdm_get_references(ctx, MATCH_FIRST, "Device.WiFi.DataElements.Network.Device.*.APMLD.*.STAMLD.", "MLDMACAddress", macaddr, buf, sizeof(buf));
+		}
+
+		*value = dmstrdup(buf);
+	} else {
+		*value = "";
+	}
+
 	return 0;
 }
 
