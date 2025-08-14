@@ -112,7 +112,7 @@ struct __fdb_entry {
         __u16 unused;
 };
 
-int hostmngr_update_neigh_brport(struct hostmngr_private *priv, char *brname)
+int hostmngr_update_neigh_brport(struct hostmngr_private *priv, const char *brname)
 {
 	struct br_fdb_entry fdbs[512];
 	struct __fdb_entry fdb[256];
@@ -124,7 +124,7 @@ int hostmngr_update_neigh_brport(struct hostmngr_private *priv, char *brname)
 
 
 	snprintf(path, 512, "/sys/class/net/%s/brforward", brname);
-	f = fopen(path, "r");
+	f = fopen(path, "r");  /* cppcheck-suppress cert-MSC24-C */
 	if (!f)
 		return -1;
 
@@ -668,7 +668,7 @@ int hostmngr_get_known_neighbors(struct hostmngr_private *priv, char *ifname)
 					    NEIGH_AGEOUT_DEFAULT, NULL);
 			if (new) {
 				/* new neigh added */
-				ret = hostmngr_get_neigh_hostname(&priv->neigh_q, hwaddr);  //TODO: cond
+				hostmngr_get_neigh_hostname(&priv->neigh_q, hwaddr);  //TODO: cond
 
 				/* add/update history cache for this neigh */
 				neigh_history_enqueue(priv, new, priv->cfg.history_ageout);

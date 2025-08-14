@@ -69,17 +69,22 @@ struct node *alloc_node(uint8_t *macaddr)
 
 void free_node(struct node *n)
 {
-	if (timer_pending(&n->ageout))
+	if (n) {
 		timer_del(&n->ageout);
 
-	list_flush(&n->linklist, struct node_link, list);
-	list_flush(&n->nbrlist, struct node_neighbor, list);
-	list_flush(&n->n1905nbrlist, struct non1905_neighbor, list);
-	//list_flush(&n->l2devlist, struct l2device, list);
-	//list_flush(&n->brlist, struct node_brtuple, list);
-	list_flush(&n->ipv4list, struct node_ipv4, list);
-	list_flush(&n->ipv6list, struct node_ipv6, list);
-	list_flush(&n->iflist, struct node_interface, list);
+		list_del(&n->list);
+
+		list_flush(&n->linklist, struct node_link, list);
+		list_flush(&n->nbrlist, struct node_neighbor, list);
+		list_flush(&n->n1905nbrlist, struct non1905_neighbor, list);
+		//list_flush(&n->l2devlist, struct l2device, list);
+		//list_flush(&n->brlist, struct node_brtuple, list);
+		list_flush(&n->ipv4list, struct node_ipv4, list);
+		list_flush(&n->ipv6list, struct node_ipv6, list);
+		list_flush(&n->iflist, struct node_interface, list);
+
+		free(n);
+	}
 }
 
 int add_node(struct hostmngr_private *priv, struct list_head *list,
@@ -99,14 +104,13 @@ int add_node(struct hostmngr_private *priv, struct list_head *list,
 	return 0;
 }
 
-int del_node(struct hostmngr_private *priv, struct list_head *list,
+int del_node(struct hostmngr_private *priv, struct list_head *plist,
 	     uint8_t *macaddr)
 {
-	struct node *n, *tmp;
+	struct node *n = NULL, *tmp;
 
-	list_for_each_entry_safe(n, tmp, list, list) {
+	list_for_each_entry_safe(n, tmp, plist, list) {
 		if (!memcmp(n->macaddr, macaddr, 6)) {
-			list_del(&n->list);
 			free_node(n);
 			return 0;
 		}
@@ -118,7 +122,7 @@ int del_node(struct hostmngr_private *priv, struct list_head *list,
 struct node *lookup_node(struct hostmngr_private *priv, struct list_head *list,
 			 uint8_t *macaddr)
 {
-	struct node *n;
+	struct node *n = NULL;
 
 	list_for_each_entry(n, list, list) {
 		if (!memcmp(n->macaddr, macaddr, 6)) {

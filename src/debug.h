@@ -11,7 +11,7 @@
 
 #include <stdint.h>
 
-void start_logging(void *opts);
+void start_logging(void *args);
 void stop_logging(void);
 void log_message(int level, const char *fmt, ...)
 	__attribute__((__format__(__printf__, 2, 3)));

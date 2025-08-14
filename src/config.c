@@ -62,24 +62,24 @@ static int hostmngr_config_get_base(struct hostmngr_config *cfg, struct uci_sect
 	if (tb[HOSTMNGR_ENABLE]) {
 		char *val = tb[HOSTMNGR_ENABLE]->v.string;
 
-		cfg->enabled = atoi(val) == 1 ? true : false;
+		cfg->enabled = strtol(val, NULL, 10) == 1 ? true : false;
 	}
 
 	if (tb[HOSTMNGR_HISTORY]) {
 		char *val = tb[HOSTMNGR_HISTORY]->v.string;
 
-		cfg->history = atoi(val) == 1 ? true : false;
+		cfg->history = strtol(val, NULL, 10) == 1 ? true : false;
 	}
 
 	if (tb[HOSTMNGR_HISTORY_PERSIST_REBOOT]) {
 		char *val = tb[HOSTMNGR_HISTORY_PERSIST_REBOOT]->v.string;
 
-		cfg->history_persist = atoi(val) == 1 ? true : false;
+		cfg->history_persist = strtol(val, NULL, 10) == 1 ? true : false;
 	}
 
 	if (tb[HOSTMNGR_HISTORY_TIMEOUT]) {
 		char *val = tb[HOSTMNGR_HISTORY_TIMEOUT]->v.string;
-		int tmo = atoi(val);
+		int tmo = strtol(val, NULL, 10);
 
 		if (tmo >= 0)
 			cfg->history_ageout = tmo;
@@ -99,15 +99,15 @@ static int hostmngr_config_get_base(struct hostmngr_config *cfg, struct uci_sect
 	/* point history file to tmpfs if reboot persistence is not desired */
 	if (!cfg->history_persist) {
 		memset(cfg->history_file, 0, sizeof(cfg->history_file));
-		strcpy(cfg->history_file, DEFAULT_HISTORY_TMPFS_FILE);
+		strncpy(cfg->history_file, DEFAULT_HISTORY_TMPFS_FILE, FILE_PATH_MAX - 1);
 
 		memset(cfg->hosts_file, 0, sizeof(cfg->hosts_file));
-		strcpy(cfg->hosts_file, DEFAULT_HOSTS_TMPFS_FILE);
+		strncpy(cfg->hosts_file, DEFAULT_HOSTS_TMPFS_FILE, FILE_PATH_MAX - 1);
 	}
 
 	if (tb[HOSTMNGR_HISTORY_MAX_NUM]) {
 		const char *val = tb[HOSTMNGR_HISTORY_MAX_NUM]->v.string;
-		int num = atoi(val);
+		int num = strtol(val, NULL, 10);
 
 		if (num > 0)
 			cfg->history_maxnum = num;
@@ -228,8 +228,8 @@ int hostmngr_config_defaults(struct hostmngr_config *cfg)
 	cfg->history = true;
 	cfg->history_persist = true;
 	cfg->stats = true;
-	strcpy(cfg->history_file, DEFAULT_HISTORY_FILE);
-	strcpy(cfg->hosts_file, DEFAULT_HOSTS_FILE);
+	strncpy(cfg->history_file, DEFAULT_HISTORY_FILE, FILE_PATH_MAX - 1);
+	strncpy(cfg->hosts_file, DEFAULT_HOSTS_FILE, FILE_PATH_MAX - 1);
 	cfg->history_ageout = DEFAULT_HISTORY_AGEOUT;
 	cfg->history_maxnum = DEFAULT_HISTORY_MAX_NUM;
 	cfg->history_maxsize = DEFAULT_HISTORY_MAX_SIZE;

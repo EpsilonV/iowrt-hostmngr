@@ -62,7 +62,7 @@ int main(int argc, char **argv)
 		.num_zone = 0,
 		.num_ifname = 0,
 	};
-	static struct option lopts[] = {
+	struct option lopts[] = {
 		{ "version", 0, 0, 0 },
 		{ "config", 1, 0, 0 },
 		/* { "zone", 1, 0, 0 }, */
@@ -72,9 +72,10 @@ int main(int argc, char **argv)
 		{ 0, 0, 0, 0 },
 	};
 	int lidx = 0;
-	int ch;
 
 	for (;;) {
+		int ch;
+
 		ch = getopt_long(argc, argv, "vhdDp:s:O:d:c:o:fl", lopts, &lidx);
 		if (ch == -1)
 			break;

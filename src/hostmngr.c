@@ -130,17 +130,17 @@ void enum_interfaces_cb(struct nl_object *obj, void *arg)
 		struct list_head *iflist;
 		int *n;
 	} *argp = arg;
-	struct ip_address ips[32] = {0};
+
+
 	struct local_interface *iface = NULL;
-	struct rtnl_link *link = NULL;
-	int num_ipaddrs = 32;
+	struct rtnl_link *lnk = NULL;
 	struct nl_addr *a = NULL;
 
 
 	nl_object_get(obj);
-	link = (struct rtnl_link *)obj;
+	lnk = (struct rtnl_link *)obj;
 
-	if (rtnl_link_get_arptype(link) == ARPHRD_VOID)
+	if (rtnl_link_get_arptype(lnk) == ARPHRD_VOID)
 		goto out;
 
 	iface = calloc(1, sizeof(*iface));
@@ -149,17 +149,17 @@ void enum_interfaces_cb(struct nl_object *obj, void *arg)
 		return;
 	}
 
-	strncpy(iface->ifname, rtnl_link_get_name(link), 16);
-	iface->ifindex = rtnl_link_get_ifindex(link);
+	strncpy(iface->ifname, rtnl_link_get_name(lnk), 16);
+	iface->ifindex = rtnl_link_get_ifindex(lnk);
 	iface->exclude = 1;
 	iface->priv = NULL;
 
-	a = rtnl_link_get_addr(link);
+	a = rtnl_link_get_addr(lnk);
 	if (a && nl_addr_get_len(a) == 6)
 		memcpy(iface->macaddr, nl_addr_get_binary_addr(a), nl_addr_get_len(a));
 
-	iface->ifflags = rtnl_link_get_flags(link);
-	iface->operstate = rtnl_link_get_operstate(link);
+	iface->ifflags = rtnl_link_get_flags(lnk);
+	iface->operstate = rtnl_link_get_operstate(lnk);
 
 	hostmngr_update_interface_bridgeinfo(iface);
 	hostmngr_update_interface_ipaddrs(iface);
@@ -169,19 +169,19 @@ void enum_interfaces_cb(struct nl_object *obj, void *arg)
 	*argp->n += 1;
 
 out:
-	nl_object_put((struct nl_object *)link);
+	nl_object_put((struct nl_object *)lnk);
 }
 
 int enum_interfaces(struct list_head *head, int *num)
 {
 	struct nl_cache *cache;
-	struct nl_sock *sk;
+	struct nl_sock *sk = NULL;
 	int ret = 0;
 	struct enum_interfaces_arg {
-		struct list_head *head;
-		int *n;
+		struct list_head *iflist; /* cppcheck-suppress unusedStructMember */
+		int *n;                   /* cppcheck-suppress unusedStructMember */
 	} arg = {
-		.head = head,
+		.iflist = head,
 		.n = num,
 	};
 
@@ -197,7 +197,7 @@ int enum_interfaces(struct list_head *head, int *num)
 	if (ret) {
 		nl_socket_free(sk);
 		ret = -errno;
-		return -1;
+		return ret;
 	}
 
 	nl_cache_foreach(cache, enum_interfaces_cb, &arg);
@@ -213,7 +213,7 @@ int hostmngr_enumerate_interfaces(struct hostmngr_private *priv)
 
 static void hostmngr_init_interface_private(struct hostmngr_private *priv)
 {
-	struct local_interface *e;
+	struct local_interface *e = NULL;
 
 	if (priv->num_local_interfaces == 0 || list_empty(&priv->iflist))
 		return;
@@ -247,7 +247,6 @@ void hostmngr_print_interfaces(struct hostmngr_private *priv)
 void hostmngr_free_interfaces(struct hostmngr_private *priv)
 {
 	struct local_interface *e = NULL, *tmp;
-	int i = 0;
 
 	if (priv->num_local_interfaces == 0 || list_empty(&priv->iflist))
 		return;
@@ -334,7 +333,7 @@ int hostmngr_exclude_interfaces(struct hostmngr_private *priv, void *useropts)
 
 int hostmngr_get_interface_neighbors(struct hostmngr_private *priv)
 {
-	struct local_interface *e;
+	struct local_interface *e = NULL;
 
 	if (priv->num_local_interfaces == 0 || list_empty(&priv->iflist))
 		return 0;
@@ -378,7 +377,7 @@ int read_dhcpv4_lease_table(void **clients, int *num_clients)
 	int cnt = 0;
 	int ret = 0;
 
-	f = fopen("/var/dhcp.leases", "r");
+	f = fopen("/var/dhcp.leases", "r");  /* cppcheck-suppress cert-MSC24-C */
 	if (!f)
 		return -1;
 
@@ -695,7 +694,7 @@ void hostmngr_unregister_arp_sock(struct arp_sock *arpsk)
 
 char *hostmngr_brport_to_ifname(struct hostmngr_private *priv, uint16_t brport)
 {
-	struct local_interface *iface;
+	struct local_interface *iface = NULL;
 
 	if (list_empty(&priv->iflist))
 		return NULL;
@@ -711,7 +710,7 @@ char *hostmngr_brport_to_ifname(struct hostmngr_private *priv, uint16_t brport)
 struct local_interface *hostmngr_get_master_interface(struct hostmngr_private *priv,
 						      int ifindex)
 {
-	struct local_interface *iface;
+	struct local_interface *iface = NULL;
 
 	if (list_empty(&priv->iflist))
 		return NULL;

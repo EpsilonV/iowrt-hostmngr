@@ -115,7 +115,7 @@ struct neigh_flow_entry *neigh_flow_create(void *nfq,
 {
 	struct neigh_flow_table *ft = (struct neigh_flow_table *)nfq;
 	struct neigh_flow_entry *e;
-	struct neigh_ip_entry *n;
+	struct neigh_ip_entry *n = NULL;
 	uint32_t nkey;
 	uint32_t fkey;
 
@@ -196,7 +196,7 @@ struct neigh_flow_entry *neigh_flow_lookup(void *nfq,
 
 void neigh_flow_delete(void *nfq, struct ip_address *sip, struct ip_address *dip,
 		       uint16_t sport, uint16_t dport, uint32_t l4proto,
-		       struct neigh_ip_entry *ipneigh)
+		       const struct neigh_ip_entry *ipneigh)
 {
 	struct neigh_flow_table *ft = (struct neigh_flow_table *)nfq;
 	struct neigh_flow_entry *e = NULL;
@@ -519,7 +519,7 @@ static int nfct_cb(enum nf_conntrack_msg_type type, struct nf_conntrack *ct,
 				return NFCT_CB_CONTINUE;
 			}
 		} else {
-			struct neigh_ip_entry *n;
+			struct neigh_ip_entry *n = NULL;
 			uint32_t nkey;
 
 			nkey = ipaddr_hash(&sip);

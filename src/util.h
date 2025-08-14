@@ -53,7 +53,7 @@ int if_getcarrier(const char *ifname, int *carrier);
 #ifndef list_flush
 #define list_flush(head, type, member)					\
 do {									\
-	type *__p, *__tmp;						\
+	type *__p = NULL, *__tmp;						\
 									\
 	if (!list_empty(head))						\
 		list_for_each_entry_safe(__p, __tmp, head, member) {	\
@@ -65,6 +65,8 @@ do {									\
 
 
 #define foreach_token(t, tokens, delim)	\
-	for (tokens && (t = strtok(tokens, delim)); t; tokens && (t = strtok(NULL, delim)))
+	for (t = (tokens ? strtok(tokens, delim) : NULL); \
+		 t != NULL; \
+		 t = strtok(NULL, delim))
 
 #endif /* UTIL_H */

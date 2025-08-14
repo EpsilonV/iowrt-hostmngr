@@ -124,7 +124,7 @@ struct neigh_history_entry {
 	void *priv;
 };
 
-extern void neigh_history_free(void *q);
+extern void neigh_history_free(void *nq);
 extern struct neigh_history_entry *neigh_history_lookup(void *nq, uint8_t *macaddr);
 
 int neigh_history_entry_set_1905(void *nq, uint8_t *macaddr, uint8_t val);
@@ -177,10 +177,10 @@ struct neigh_flow_table {
 uint32_t ipaddr_hash(struct ip_address *ip);
 
 
-extern int neigh_queue_init(void *q);
-extern void neigh_queue_free(void *q);
-extern void neigh_queue_flush(void *q);
-struct neigh_entry *neigh_queue_print(void *q);
+extern int neigh_queue_init(void *nq);
+extern void neigh_queue_free(void *nq);
+extern void neigh_queue_flush(void *nq);
+struct neigh_entry *neigh_queue_print(void *nq);
 
 void neigh_set_unreachable(void *nq, const char *ifname);
 void neigh_probe_unreachable(void *nq, const char *ifname);
@@ -199,15 +199,15 @@ bool is_neigh_1905_slave(void *q, uint8_t *macaddr);
 bool neigh_is_ip_known(struct neigh_entry *e, struct ip_address *ip);
 int neigh_is_wifi_type(void *priv, uint8_t *macaddr);
 
-struct neigh_entry *neigh_lookup(void *q, uint8_t *macaddr);
+struct neigh_entry *neigh_lookup(void *nq, uint8_t *macaddr);
 struct neigh_entry *neigh_lookup_by_ipaddr(void *priv, struct ip_address *ip);
 struct neigh_entry *neigh_lookup_by_aladdr(void *priv, uint8_t *aladdr);
 struct neigh_ip_entry *neigh_ip_entry_lookup(void *priv, struct ip_address *ip);
 struct neigh_ip_entry *neigh_ip_entry_lookup2(void *priv, struct ip_address *ip);
 
-int neigh_dequeue(void *q, uint8_t *macaddr, void **cookie);
-struct neigh_entry *neigh_enqueue(void *q, uint8_t *macaddr, uint16_t state,
-				  char *ifname, enum neigh_type type,
+int neigh_dequeue(void *nq, uint8_t *macaddr, void **cookie);
+struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
+				  const char *ifname, enum neigh_type type,
 				  struct ip_address *ip, uint32_t timeout,
 				  void *cookie);
 

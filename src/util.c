@@ -175,7 +175,7 @@ int if_brportnum(const char *ifname)
 	FILE *f;
 
 	snprintf(path, 512, "/sys/class/net/%s/brport/port_no", ifname);
-	f = fopen(path, "r");
+	f = fopen(path, "r"); /* cppcheck-suppress cert-MSC24-C */
 	if (!f)
 		return -1;
 
@@ -270,6 +270,7 @@ int if_getcarrier(const char *ifname, int *carrier)
 	if (ret <= 0)
 		return -1;
 
-	*carrier = atoi(buf);
+	*carrier = strtol(buf, NULL, 10);
+
 	return 0;
 }

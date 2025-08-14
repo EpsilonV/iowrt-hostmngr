@@ -400,11 +400,9 @@ struct neigh_entry *neigh_entry_create(void *priv, uint8_t *macaddr, uint16_t st
 				       const char *ifname, enum neigh_type type,
 				       uint32_t timeout, void *cookie)
 {
-	struct neigh_entry *e;
 	struct timeval tsp = { 0 };
+	struct neigh_entry *e = calloc(1, sizeof(*e));
 
-
-	e = calloc(1, sizeof(*e));
 	if (!e) {
 		err("%s: -ENOMEM\n", __func__);
 		return NULL;
@@ -519,7 +517,7 @@ static void neigh_entry_ageout(struct neigh_queue *st, struct hlist_head *head,
 	getcurrtime(&now);
 
 	hlist_for_each_entry_safe(e, tmp, head, hlist) {
-		if (!timercmp(&e->ageing_tmo, &now, >)) {
+		if (!timercmp(&e->ageing_tmo, &now, >)) { /* cppcheck-suppress syntaxError */
 			/* schedule a one-time probing for this entry after 1s.
 			 * If it does not become reachable within 15s, then delete it.
 			 */
@@ -725,7 +723,7 @@ struct neigh_entry *neigh_queue_print(void *nq)
 				e->type == NEIGH_TYPE_WIFI ? 1 : 0,
 				e->probing,
 				e->ifname,
-				e->brport,
+				(unsigned short)e->brport,
 				e->state);
 
 			list_for_each_entry(t, &e->iplist, list) {
@@ -906,11 +904,9 @@ int neigh_set_type(void *nq, uint8_t *macaddr, enum neigh_type type)
 
 uint16_t neigh_get_brport(void *nq, uint8_t *macaddr)
 {
-	struct neigh_entry *e = NULL;
-	uint16_t brport = 0xffff;
+	struct neigh_entry *e = neigh_lookup(nq, macaddr);;
+	uint16_t brport;
 
-
-	e = neigh_lookup(nq, macaddr);
 	if (!e)
 		return 0xffff;
 
@@ -949,6 +945,8 @@ int neigh_set_1905_remote(void *nq, uint8_t *aladdr, uint8_t val)
 				e->isremote = !!val;
 		}
 	}
+
+	return 0;
 }
 
 //TODO:
@@ -1136,7 +1134,7 @@ void hostmngr_get_wifi_stations(struct hostmngr_private *priv,
 }
 
 struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
-				  char *ifname, enum neigh_type type,
+				  const char *ifname, enum neigh_type type,
 				  struct ip_address *ip, uint32_t timeout,
 				  void *cookie)
 {
@@ -1155,8 +1153,6 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 
 	e = neigh_lookup(nq, macaddr);
 	if (e) {
-		struct ip_address_entry *ipaddr;
-
 		dbg("[%jd.%jd] Neigh " MACFMT " changed. ifname = %s, IP-family = %s, state 0x%04x -> 0x%04x\n",
 		    (uintmax_t)tsp.tv_sec, (uintmax_t)tsp.tv_usec, MAC2STR(macaddr),
 		    ifname ? ifname : "NULL",
@@ -1257,7 +1253,6 @@ struct neigh_entry *neigh_enqueue(void *nq, uint8_t *macaddr, uint16_t state,
 	e = neigh_entry_create(priv, macaddr, state, ifname, type, timeout, cookie);
 	if (e) {
 		int idx = neigh_hash(macaddr);
-		struct ip_address_entry *ipaddr;
 
 
 		hlist_add_head(&e->hlist, &q->table[idx]);

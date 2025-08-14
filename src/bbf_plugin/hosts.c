@@ -194,7 +194,7 @@ static int get_HostsHost_DHCPClient(char *refparam, struct dmctx *ctx, void *dat
 
 		return _bbfdm_get_references(ctx, "Device.DHCPv4.Server.Pool.*.Client.", "Chaddr", linker, value);
 	} else {
-		*value = "";
+		*value = "";	/* cppcheck-suppress cert-STR05-C */
 		return 0;
 	}
 }
@@ -220,7 +220,7 @@ static int get_HostsHost_AssociatedDevice(char *refparam, struct dmctx *ctx, voi
 
 		*value = dmstrdup(buf);
 	} else {
-		*value = "";
+		*value = ""; /* cppcheck-suppress cert-STR05-C */
 	}
 
 	return 0;
@@ -254,7 +254,7 @@ static int get_HostsHost_Layer1Interface(char *refparam, struct dmctx *ctx, void
 
 		*value = dmstrdup(buf);
 	} else {
-		*value = "";
+		*value = "";	/* cppcheck-suppress cert-STR05-C */
 	}
 
 	return 0;
@@ -280,7 +280,7 @@ static int get_HostsHost_HostName(char *refparam, struct dmctx *ctx, void *data,
 	*value = dmjson_get_value(((struct dm_data *)data)->json_object, 1, "hostname");
 
 	if (DM_STRCMP(*value, "*") == 0)
-		*value = "";
+		*value = "";	/* cppcheck-suppress cert-STR05-C */
 
 	return 0;
 }

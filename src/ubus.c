@@ -224,7 +224,6 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 			uint8_t if_macaddr[6] = {0};
 			char if_macstr[18] = {0};
 			char mediastr[64] = {0};
-			struct node_interface *new;
 
 			blobmsg_parse(if_attrs, ARRAY_SIZE(if_attrs), tbif,
 				      blobmsg_data(if_attr), blobmsg_data_len(if_attr));
@@ -248,6 +247,8 @@ static void hostmngr_1905topology_cb(struct ubus_request *req, int type,
 
 			n = neigh_lookup_by_aladdr(priv, node_aladdr);
 			if (n) {
+				struct node_interface *new;
+
 				new = niegh_add_interface(n, if_macaddr);
 				if (new)
 					new->mediatype = ieee80211_str_to_mediatype(mediastr);
@@ -726,10 +727,8 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 		if (e) {
 			struct ip_address_entry *ipv4, *ipv6;
 			char statestr[128] = {0};
-			char linkstr[18] = {0};
 			char ipstr[128] = {0};
 			char *ifname = NULL;
-			char alstr[18] = {0};
 			char tbuf[64] = {0};
 			long leasetime_rem;
 			char *net = NULL;
@@ -779,6 +778,9 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 				blobmsg_add_string(&bb, "interface_type", interface_type2str(e->type));
 
 			if (e->is1905_link) {
+				char linkstr[18] = {0};
+				char alstr[18] = {0};
+
 				blobmsg_add_u8(&bb, "is1905", true);
 				hwaddr_ntoa(e->aladdr, alstr);
 				hwaddr_ntoa(e->linkaddr, linkstr);
@@ -817,9 +819,10 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 
 			aaa = blobmsg_open_array(&bb, "ipv4addr");
 			list_for_each_entry(ipv4, &e->iplist, list) {
-				char ipbuf[256] = {0};
 
 				if (ipv4->ip.family == AF_INET) {
+					char ipbuf[256] = {0};
+
 					inet_ntop(ipv4->ip.family, &ipv4->ip.addr, ipbuf, sizeof(ipbuf));
 					blobmsg_add_string(&bb, "ip", ipbuf);
 				}
@@ -828,9 +831,10 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 
 			aaa = blobmsg_open_array(&bb, "ipv6addr");
 			list_for_each_entry(ipv6, &e->iplist, list) {
-				char ipbuf[256] = {0};
 
 				if (ipv6->ip.family == AF_INET6) {
+					char ipbuf[256] = {0};
+
 					inet_ntop(ipv6->ip.family, &ipv6->ip.addr, ipbuf, sizeof(ipbuf));
 					blobmsg_add_string(&bb, "ip", ipbuf);
 				}
@@ -850,9 +854,7 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 			he = neigh_history_lookup(q, h->macaddr);
 			if (he) {
 				struct ip_address_entry *ipv4, *ipv6;
-				char linkstr[18] = {0};
 				char ipstr[128] = {0};
-				char alstr[18] = {0};
 				char tbuf[64] = {0};
 				char *net = NULL;
 				struct tm *t;
@@ -890,6 +892,9 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 				blobmsg_add_u32(&bb, "lease_time_remaining", 0);
 				blobmsg_add_string(&bb, "interface_type", interface_type2str(he->type));
 				if (he->is1905_link) {
+					char alstr[18] = {0};
+					char linkstr[18] = {0};
+
 					blobmsg_add_u8(&bb, "is1905", true);
 					hwaddr_ntoa(he->aladdr, alstr);
 					//hwaddr_ntoa(he->linkaddr, linkstr);
@@ -908,9 +913,9 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 
 				aaa = blobmsg_open_array(&bb, "ipv4addr");
 				list_for_each_entry(ipv4, &he->iplist, list) {
-					char ipbuf[256] = {0};
-
 					if (ipv4->ip.family == AF_INET) {
+						char ipbuf[256] = {0};
+
 						inet_ntop(ipv4->ip.family, &ipv4->ip.addr, ipbuf, sizeof(ipbuf));
 						blobmsg_add_string(&bb, "ip", ipbuf);
 					}
@@ -919,9 +924,9 @@ int hostmngr_ubus_show_hosts(struct ubus_context *ctx, struct ubus_object *obj,
 
 				aaa = blobmsg_open_array(&bb, "ipv6addr");
 				list_for_each_entry(ipv6, &he->iplist, list) {
-					char ipbuf[256] = {0};
-
 					if (ipv6->ip.family == AF_INET6) {
+						char ipbuf[256] = {0};
+
 						inet_ntop(ipv6->ip.family, &ipv6->ip.addr, ipbuf, sizeof(ipbuf));
 						blobmsg_add_string(&bb, "ip", ipbuf);
 					}
@@ -1252,7 +1257,6 @@ static void hostmngr_wifi_sta_event_handler(struct hostmngr_private *p,
 			[0] = { .name = "macaddr", .type = BLOBMSG_TYPE_STRING },
 			[1] = { .name = "mlo_macaddr", .type = BLOBMSG_TYPE_STRING },
 		};
-		uint8_t mlo_macaddr[6] = {0};
 		uint8_t macaddr[6] = {0};
 		char *macstr;
 

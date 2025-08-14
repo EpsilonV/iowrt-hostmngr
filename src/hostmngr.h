@@ -306,7 +306,7 @@ struct hostmngr_private {
 
 
 int hostmngr_init(void **priv, void *user_opts);
-int hostmngr_exit(void *priv);
+int hostmngr_exit(void *handle);
 void hostmngr_run(void *priv);
 
 struct local_interface *hostmngr_alloc_interface(const char *ifname);
@@ -342,7 +342,7 @@ static inline struct node *hostmngr_get_selfdevice(struct hostmngr_datamodel *dm
 }
 
 
-int hostmngr_update_neigh_brport(struct hostmngr_private *priv, char *brname);
+int hostmngr_update_neigh_brport(struct hostmngr_private *priv, const char *brname);
 char *hostmngr_brport_to_ifname(struct hostmngr_private *priv, uint16_t brport);
 struct local_interface *hostmngr_ifname_to_interface(struct hostmngr_private *priv, const char *ifname);
 char *hostmngr_ifname_to_network(struct hostmngr_private *priv, const char *ifname);

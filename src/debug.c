@@ -70,7 +70,7 @@ void start_logging(void *args)
 			close(rfd);
 		}
 	} else {
-		outfile = fopen(logfile, "w+");
+		outfile = fopen(logfile, "w+"); /* cppcheck-suppress cert-MSC24-C */
 	}
 }
 
